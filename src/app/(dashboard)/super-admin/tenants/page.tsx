@@ -139,7 +139,7 @@ function TenantsPageContent() {
         actions={
           <Button
             onClick={() => router.push('/super-admin/tenants/create')}
-            className="bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20 active:scale-[0.98] transition-all"
+            variant="primary"
           >
             <Plus className="mr-2 h-4 w-4" /> Create Organization
           </Button>

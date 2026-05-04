@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
 import { useAuth } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
+import { GalaxyBackground } from '@/components/ui/GalaxyBackground';
 import { Input } from '@/components/ui/input';
 import { Rocket, Loader2, AlertCircle, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -123,8 +124,11 @@ export default function LoginPage() {
         isExiting && 'page-transition--exit'
       )}
     >
+      <GalaxyBackground />
+      {/* Controlled overlay — lets stars breathe while keeping UI readable */}
+      <div className="fixed inset-0 bg-gradient-to-br from-[#020617]/60 to-black/50 z-0 pointer-events-none" />
       {/* LEFT SIDE - Brand Section (60%) */}
-      <div className="relative hidden lg:flex flex-col justify-center items-center p-12 overflow-hidden bg-[#060b1a]">
+      <div className="relative hidden lg:flex flex-col justify-center items-center p-12 overflow-hidden bg-[#060b1a]/30">
         {/* Static decorative glows */}
         <RadialGlow className="top-0 left-0 w-[500px] h-[500px] opacity-60" />
         <RadialGlow className="bottom-0 right-0 w-[400px] h-[400px] opacity-50" />
@@ -134,11 +138,11 @@ export default function LoginPage() {
         <div className="absolute top-8 left-8 z-20">
           <div className="flex items-center gap-3">
             <Image
-              src="/icon.svg"
+              src="/icon.webp"
               alt="Galaxy Grade"
-              width={48}
-              height={48}
-              className="rounded-xl"
+              width={36}
+              height={36}
+              className="rounded-lg shadow-[0_0_16px_rgba(124,92,255,0.5)]"
               priority
             />
             <span className="font-orbitron font-semibold text-xl text-white drop-shadow-[0_0_12px_rgba(139,92,246,0.6)]">
@@ -190,7 +194,7 @@ export default function LoginPage() {
       <div className="hidden lg:block absolute left-[60%] top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-[#7c5cff]/30 to-transparent pointer-events-none z-20" />
 
       {/* RIGHT SIDE - Form Section (40%) */}
-      <div className="relative flex flex-col justify-center items-center p-6 lg:p-12 bg-[#060b1a]">
+      <div className="relative flex flex-col justify-center items-center p-6 lg:p-12 bg-[#060b1a]/20">
         {/* Radial glow behind card */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-purple-600/10 rounded-full blur-[150px] pointer-events-none" />
 
@@ -212,7 +216,7 @@ export default function LoginPage() {
             {/* Mobile logo */}
             <div className="lg:hidden flex justify-center mb-6">
               <Image
-                src="/icon.svg"
+                src="/icon.webp"
                 alt="Galaxy Grade"
                 width={56}
                 height={56}

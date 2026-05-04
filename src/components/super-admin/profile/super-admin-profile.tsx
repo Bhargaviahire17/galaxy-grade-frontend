@@ -8,7 +8,8 @@ import { SecurityCard } from './security-card';
 import { SystemInfoCard } from './system-info-card';
 import { ActivityHistoryCard } from './activity-history-card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Sparkles } from 'lucide-react';
+import { DashboardHeader } from '@/components/dashboard/dashboard-header';
+
 
 const fetcher = (url: string) => api.get(url).then(r => r.data?.data ?? r.data);
 
@@ -21,16 +22,8 @@ export function SuperAdminProfile() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      {/* Page title */}
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30">
-          <Sparkles className="h-5 w-5 text-indigo-400" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">System Profile</h1>
-          <p className="text-sm text-[#90A1B9]">Manage your account and security settings</p>
-        </div>
-      </div>
+      <DashboardHeader pageTitle="Profile" />
+     
 
       {isLoading ? (
         <LoadingSkeleton />

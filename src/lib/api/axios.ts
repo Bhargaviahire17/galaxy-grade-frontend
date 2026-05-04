@@ -1,7 +1,7 @@
 import axios, { InternalAxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 import { useAuthStore } from '@/stores/auth.store';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
 // Flag to prevent multiple simultaneous logout triggers
 let isLoggingOut = false;
@@ -14,6 +14,11 @@ const api = axios.create({
   },
   timeout: 10000, // 10 seconds timeout
 });
+
+// Log configuration on startup
+if (process.env.NODE_ENV === 'development') {
+  console.log(`🔌 [API] Configured with baseURL: ${API_BASE_URL}`);
+}
 
 // Helper to get token from Zustand store or localStorage
 const getAuthToken = (): string | null => {
@@ -42,15 +47,19 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    
+
     // Enable logging in development or via localStorage flag
-    const shouldLog = process.env.NODE_ENV === 'development' || 
+    const shouldLog = process.env.NODE_ENV === 'development' ||
                       (typeof window !== 'undefined' && localStorage.getItem('DEBUG_API') === 'true');
-    
+
     if (shouldLog) {
-      console.log(`🚀 [API Request] ${config.method?.toUpperCase()} ${config.url}`, config.params || '');
+      // Build full URL by combining baseURL with the request URL
+      const fullUrl = config.baseURL
+        ? `${config.baseURL}${config.url}`
+        : config.url;
+      console.log(`🚀 [API Request] ${config.method?.toUpperCase()} ${fullUrl}`, config.params || '');
     }
-    
+
     return config;
   },
   (error: AxiosError) => {
@@ -64,6 +73,16 @@ api.interceptors.response.use(
     return response;
   },
   (error: AxiosError) => {
+    // Log failed requests for debugging
+    const shouldLog = process.env.NODE_ENV === 'development' ||
+                      (typeof window !== 'undefined' && localStorage.getItem('DEBUG_API') === 'true');
+    if (shouldLog && error.config) {
+      const fullUrl = error.config.baseURL
+        ? `${error.config.baseURL}${error.config.url}`
+        : error.config.url;
+      console.error(`❌ [API Error] ${error.config.method?.toUpperCase()} ${fullUrl} - ${error.response?.status} ${error.response?.statusText}`);
+    }
+
     // Handle 429 Too Many Requests - Rate limiting
     if (error.response?.status === 429) {
       console.warn('🚦 Rate limited (429). Please wait before making more requests.');

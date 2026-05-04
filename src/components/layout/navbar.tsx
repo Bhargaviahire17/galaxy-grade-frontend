@@ -2,6 +2,7 @@
 
 import { useAuth } from '@/hooks/use-auth';
 import { useModalStore } from '@/stores/modal-store';
+import { usePageHeaderContext } from './page-header-context';
 import { Button } from '@/components/ui/button';
 import { Rocket, User } from 'lucide-react';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
@@ -11,25 +12,34 @@ import Link from 'next/link';
 export function Navbar() {
   const { user } = useAuth();
   const { openQuickLaunch } = useModalStore();
+  const { title, description, badge, actions } = usePageHeaderContext();
 
-  // Only admin, head, and lead can see Quick Launch
   const canQuickLaunch = user && ['ADMIN', 'SUPER_ADMIN', 'HEAD', 'LEAD'].includes(user.role);
 
   return (
-    <header
-      className={cn(
-        'sticky top-0 z-40 w-full',
-        'bg-[#0B1120]/80 backdrop-blur-xl',
-        ''
-      )}
-    >
+    <header className="sticky top-0 z-40 w-full bg-[#0B1120]/80 backdrop-blur-xl">
       <div className="flex h-16 items-center justify-between px-6">
-        {/* Left - could add breadcrumbs here */}
-        <div />
+        {/* Left — Page title injected by active page */}
+        <div className="flex items-center gap-3 min-w-0">
+          {title && (
+            <>
+              <div className="flex items-center gap-3">
+                <h1 className="text-xl font-bold text-white font-orbitron tracking-tight truncate">
+                  {title}
+                </h1>
+                {badge}
+              </div>
+              {description && (
+                <span className="hidden sm:inline text-sm text-[#90A1B9] truncate">{description}</span>
+              )}
+            </>
+          )}
+        </div>
 
-        {/* Right - Actions */}
-        <div className="flex items-center gap-3">
-          {/* Quick Launch Button - Only for certain roles */}
+        {/* Right — Page actions + persistent controls */}
+        <div className="flex items-center gap-3 shrink-0">
+          {actions}
+
           {canQuickLaunch && (
             <Button
               type="button"
@@ -51,10 +61,8 @@ export function Navbar() {
             </Button>
           )}
 
-          {/* Notifications */}
           <NotificationBell />
 
-          {/* Profile */}
           <Link href="/profile">
             <Button
               variant="ghost"

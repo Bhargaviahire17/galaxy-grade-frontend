@@ -113,7 +113,7 @@ export function AdminCredentialsModal({ credentials, onClose, title, description
           </Button>
           <Button
             onClick={onClose}
-            className="bg-[#6366F1] hover:bg-[#5558E3] text-white transition-colors"
+            variant="primary"
           >
             Done
           </Button>

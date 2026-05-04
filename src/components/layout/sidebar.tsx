@@ -56,7 +56,7 @@ export function Sidebar({ className }: SidebarProps) {
       )}
     >
       {/* Brand Section */}
-      <div className="p-6 border-b border-[#314158]/30">
+      <div className="flex items-center h-16 px-6 border-b border-[#314158]/30 shrink-0">
         <div className="flex items-center gap-3">
           <div className="relative">
             <div className="h-10 w-10 rounded-xl bg-linear-to-br from-[#6366F1] to-[#8B5CF6] flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.4)]">
@@ -64,7 +64,7 @@ export function Sidebar({ className }: SidebarProps) {
             </div>
           </div>
           <div>
-            <h1 className="text-md font-bold text-white font-orbitron tracking-wider">
+            <h1 className="text-sm font-bold text-white font-orbitron tracking-wider">
               GALAXY GRADE
             </h1>
             <p className="text-[10px] text-[#62748E] uppercase tracking-widest font-space-grotesk">

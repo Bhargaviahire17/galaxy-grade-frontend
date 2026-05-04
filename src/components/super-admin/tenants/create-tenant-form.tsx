@@ -219,7 +219,7 @@ export function CreateTenantForm({ onSubmit }: CreateTenantFormProps) {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20"
+                variant="primary"
               >
                 {isSubmitting ? (
                   <>

@@ -1,35 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { 
   Building2, 
   Globe, 
   Users, 
   Calendar, 
-  Edit2, 
-  ArrowLeft,
   CheckCircle2,
   AlertTriangle,
-  PauseCircle,
-  PlayCircle,
-  Trash2
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { EditTenantModal } from './edit-tenant-modal';
 import { cn, formatDate, formatDateTime } from '@/lib/utils';
 import type { Tenant, TenantStatus, UpdateTenantDto } from '@/services/tenants.service';
 
@@ -41,85 +22,9 @@ interface TenantDetailCardProps {
   onEdit: (id: string, data: UpdateTenantDto) => Promise<{ success: boolean; error?: string }>;
 }
 
-export function TenantDetailCard({ tenant, onSuspend, onActivate, onDelete, onEdit }: TenantDetailCardProps) {
-  const router = useRouter();
-  const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-
-  if (!tenant) {
-    return (
-      <div className="flex items-center justify-center py-20 text-[#90A1B9]">
-        <div className="animate-pulse">Loading...</div>
-      </div>
-    );
-  }
-
+export function TenantDetailCard({ tenant }: TenantDetailCardProps) {
   return (
     <div className="space-y-6">
-      <Button
-        variant="ghost"
-        className="text-[#90A1B9] hover:text-white"
-        onClick={() => router.push('/super-admin/tenants')}
-      >
-        <ArrowLeft className="mr-2 h-4 w-4" /> Back to Organizations
-      </Button>
-
-      <Card className="bg-[#0B1120]/60 border-[#314158]/40 backdrop-blur-sm">
-        <CardContent className="p-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="h-16 w-16 rounded-xl bg-linear-to-br from-blue-500/20 to-purple-500/20 border border-white/10 flex items-center justify-center text-2xl font-bold text-white">
-                {tenant?.name?.[0] || '?'}
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-white uppercase tracking-tight">
-                  {tenant?.name || 'Unknown'}
-                </h1>
-                <div className="flex items-center gap-3 mt-1">
-                  <span className="text-sm text-[#90A1B9] flex items-center gap-1">
-                    <Globe className="h-3 w-3" /> {tenant?.domain ? `${tenant.domain}.galaxygrade.com` : '-'}
-                  </span>
-                  <StatusBadge status={tenant?.status || 'ACTIVE'} />
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                className="border-white/10 text-white hover:bg-white/5"
-                onClick={() => setEditOpen(true)}
-              >
-                <Edit2 className="mr-2 h-4 w-4" /> Edit
-              </Button>
-              {tenant?.status === 'ACTIVE' ? (
-                <Button
-                  variant="outline"
-                  className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10"
-                  onClick={onSuspend}
-                >
-                  <PauseCircle className="mr-2 h-4 w-4" /> Suspend
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  className="border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10"
-                  onClick={onActivate}
-                >
-                  <PlayCircle className="mr-2 h-4 w-4" /> Activate
-                </Button>
-              )}
-              <Button
-                variant="outline"
-                className="border-red-500/30 text-red-400 hover:bg-red-500/10"
-                onClick={() => setDeleteOpen(true)}
-              >
-                <Trash2 className="mr-2 h-4 w-4" /> Delete
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatCard
           icon={Users}
@@ -171,39 +76,6 @@ export function TenantDetailCard({ tenant, onSuspend, onActivate, onDelete, onEd
           <DetailRow label="Updated At" value={formatDateTime(tenant?.updatedAt)} />
         </CardContent>
       </Card>
-
-      <EditTenantModal
-        tenant={tenant}
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
-        onSave={onEdit}
-      />
-
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent className="bg-[#0F172A] border-[#314158] text-white">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">Delete Organization</AlertDialogTitle>
-            <AlertDialogDescription className="text-[#90A1B9]">
-              Are you sure you want to permanently delete{' '}
-              <span className="text-white font-semibold">{tenant?.name}</span>? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="border-white/10 text-white hover:bg-white/5 bg-transparent">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red-600 hover:bg-red-500 text-white"
-              onClick={() => {
-                setDeleteOpen(false);
-                onDelete();
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

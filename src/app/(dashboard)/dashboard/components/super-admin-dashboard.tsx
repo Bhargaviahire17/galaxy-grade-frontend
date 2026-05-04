@@ -83,7 +83,7 @@ export function SuperAdminDashboard() {
             >
               <FileText className="mr-2 h-4 w-4" /> View Logs
             </Button>
-            <Button asChild className="bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20 active:scale-[0.98] transition-all">
+            <Button asChild variant="primary">
               <Link href="/super-admin/tenants/create">
                 <Plus className="mr-2 h-4 w-4" /> New Organization
               </Link>
@@ -125,7 +125,7 @@ export function SuperAdminDashboard() {
       <Card className="bg-[#0B1120]/40 border-[#314158]/20">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="text-sm text-[#90A1B9] uppercase tracking-widest font-bold">Recent Organizations</CardTitle>
-            <Button asChild variant="ghost" size="sm" className="text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 text-xs">
+            <Button asChild variant="primary-ghost" size="sm" className="text-xs">
               <Link href="/super-admin/tenants">View All</Link>
             </Button>
           </CardHeader>

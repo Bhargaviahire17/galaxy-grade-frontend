@@ -92,8 +92,8 @@ export function SecurityCard({ lastLoginAt }: SecurityCardProps) {
     <Card className="bg-[#0B1120]/60 border-[#314158]/40 backdrop-blur-sm rounded-2xl overflow-hidden">
       <CardHeader className="border-b border-white/5 px-6 py-5">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-rose-500/10">
-            <Shield className="h-5 w-5 text-rose-400" />
+          <div className="p-2 rounded-lg bg-[#6366F1]/10">
+            <Shield className="h-5 w-5 text-[#7C86FF]" />
           </div>
           <div>
             <CardTitle className="text-base font-semibold text-white">Security</CardTitle>
@@ -117,7 +117,7 @@ export function SecurityCard({ lastLoginAt }: SecurityCardProps) {
                     value={form[key]}
                     onChange={set(key)}
                     placeholder="••••••••"
-                    className="bg-[#0D1829]/80 border-[#314158]/60 text-white placeholder:text-[#3D5068] focus-visible:border-rose-500/60 focus-visible:ring-rose-500/20 pr-10 h-10"
+                    className="bg-[#0D1829]/80 border-[#314158]/60 text-white placeholder:text-[#3D5068] focus-visible:border-[#6366F1]/60 focus-visible:ring-[#6366F1]/20 pr-10 h-10"
                     disabled={loading}
                   />
                   <button
@@ -165,7 +165,8 @@ export function SecurityCard({ lastLoginAt }: SecurityCardProps) {
             <Button
               type="submit"
               disabled={loading}
-              className="bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-400 hover:to-orange-400 text-white shadow-lg shadow-rose-500/20 px-6"
+              variant="primary"
+              className="px-6"
             >
               {loading
                 ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Updating…</>

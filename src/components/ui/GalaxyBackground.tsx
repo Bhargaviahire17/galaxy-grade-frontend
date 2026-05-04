@@ -31,13 +31,13 @@ export function GalaxyBackground() {
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
-    // ⭐ Initialize stars (slightly reduced brightness)
-    const starCount = 150;
+    // ⭐ Initialize stars
+    const starCount = 180;
     starsRef.current = Array.from({ length: starCount }, () => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
-      size: Math.random() * 1.8 + 0.4,
-      opacity: Math.random() * 0.6 + 0.2, // less white
+      size: Math.random() * 2.2 + 0.6,
+      opacity: Math.random() * 0.5 + 0.45, // 0.45–0.95 floor — clearly visible
       twinkleSpeed: Math.random() * 0.02 + 0.005,
       twinklePhase: Math.random() * Math.PI * 2,
     }));
@@ -66,6 +66,14 @@ export function GalaxyBackground() {
         const floatX = Math.sin(time * 0.0005 + star.twinklePhase) * 0.5;
         const floatY = Math.cos(time * 0.0003 + star.twinklePhase) * 0.3;
 
+        // ✨ Soft shadowBlur glow on brighter stars
+        if (currentOpacity > 0.55) {
+          ctx.shadowBlur = star.size > 1.6 ? 10 : 6;
+          ctx.shadowColor = `rgba(180, 200, 255, ${currentOpacity * 0.7})`;
+        } else {
+          ctx.shadowBlur = 0;
+        }
+
         ctx.beginPath();
         ctx.arc(
           star.x + floatX,
@@ -75,25 +83,27 @@ export function GalaxyBackground() {
           Math.PI * 2
         );
 
-        // ✨ SOFT BLUE-WHITE (not harsh white)
-        ctx.fillStyle = `rgba(180, 200, 255, ${currentOpacity})`;
+        // ✨ Soft blue-white
+        ctx.fillStyle = `rgba(200, 215, 255, ${currentOpacity})`;
         ctx.fill();
+        ctx.shadowBlur = 0; // reset after fill
 
-        // 🌟 Glow (purple/blue, not white)
-        if (star.size > 1.2) {
+        // 🌟 Radial glow halo on larger stars
+        if (star.size > 1.4) {
           const glowGradient = ctx.createRadialGradient(
             star.x + floatX,
             star.y + floatY,
             0,
             star.x + floatX,
             star.y + floatY,
-            star.size * 2
+            star.size * 3.5
           );
 
           glowGradient.addColorStop(
             0,
-            `rgba(99, 102, 241, ${currentOpacity * 0.25})`
+            `rgba(124, 92, 255, ${currentOpacity * 0.45})`
           );
+          glowGradient.addColorStop(0.5, `rgba(99, 102, 241, ${currentOpacity * 0.15})`);
           glowGradient.addColorStop(1, 'rgba(99, 102, 241, 0)');
 
           ctx.fillStyle = glowGradient;
@@ -101,7 +111,7 @@ export function GalaxyBackground() {
           ctx.arc(
             star.x + floatX,
             star.y + floatY,
-            star.size * 2,
+            star.size * 3.5,
             0,
             Math.PI * 2
           );
@@ -123,7 +133,7 @@ export function GalaxyBackground() {
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 w-full h-full z-0 pointer-events-none"
+      className="fixed inset-0 w-full h-full -z-10 pointer-events-none"
     />
   );
 }
