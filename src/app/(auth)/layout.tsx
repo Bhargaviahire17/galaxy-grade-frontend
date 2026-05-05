@@ -7,7 +7,7 @@ export default function AuthLayout({
 }) {
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-[#060b1a]">
+      <div className="min-h-screen">
         {children}
       </div>
     </AuthProvider>

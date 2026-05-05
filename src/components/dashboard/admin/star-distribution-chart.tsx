@@ -83,7 +83,7 @@ const CustomLegend = ({ payload }: { payload?: Array<{ value: string; color: str
 export function StarDistributionChart({ data, isLoading, className }: StarDistributionChartProps) {
   if (isLoading) {
     return (
-      <Card className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-lg">
+      <Card className="rounded-2xl border border-[#314158]/40 bg-[#0B1120]/60 backdrop-blur-sm">
         <CardHeader>
           <Skeleton className="h-6 w-48 bg-[#1E293B]" />
           <Skeleton className="h-4 w-32 bg-[#1E293B]" />
@@ -97,7 +97,7 @@ export function StarDistributionChart({ data, isLoading, className }: StarDistri
 
   if (!data || data.length === 0) {
     return (
-      <Card className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-lg">
+      <Card className="rounded-2xl border border-[#314158]/40 bg-[#0B1120]/60 backdrop-blur-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white font-[family-name:var(--font-orbitron)]">
             <Award className="h-5 w-5 text-[#F59E0B]" />
@@ -133,7 +133,7 @@ export function StarDistributionChart({ data, isLoading, className }: StarDistri
       transition={{ duration: 0.5, delay: 0.4 }}
     >
       <Card 
-        className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/5 to-transparent backdrop-blur-lg overflow-hidden"
+        className="rounded-2xl border border-[#314158]/40 bg-[#0B1120]/60 backdrop-blur-sm overflow-hidden"
         style={{ boxShadow: '0 4px 24px rgba(245,158,11,0.1)' }}
       >
         <CardHeader>

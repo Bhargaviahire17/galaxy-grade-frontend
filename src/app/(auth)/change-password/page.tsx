@@ -123,7 +123,7 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0B1120] p-4">
+    <div className="min-h-screen flex items-center justify-center bg-transparent p-4">
       <GalaxyBackground />
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#6366F1]/20 rounded-full blur-[128px]" />

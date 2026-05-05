@@ -386,7 +386,7 @@ export default function SettingsPage() {
                   placeholder="Confirm new password"
                 />
               </div>
-              <Button className="bg-[var(--galaxy-purple)] hover:bg-[var(--galaxy-purple)]/80">
+              <Button className="bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 text-white">
                 <Save className="h-4 w-4 mr-2" />
                 Update Password
               </Button>

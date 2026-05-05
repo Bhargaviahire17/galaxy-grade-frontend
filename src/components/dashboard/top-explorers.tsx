@@ -26,7 +26,7 @@ export function TopExplorers({ entries, currentUserId, isLoading }: TopExplorers
 
   if (isLoading) {
     return (
-      <Card className="bg-[#0B1120]/60 border-[#314158]/40 backdrop-blur-sm col-span-full">
+      <Card className="col-span-full">
         <CardHeader className="pb-3">
           <CardTitle className="text-lg font-orbitron flex items-center gap-2">
             <Rocket className="h-5 w-5 text-[#6366F1]" />
@@ -43,7 +43,7 @@ export function TopExplorers({ entries, currentUserId, isLoading }: TopExplorers
   const topEntries = entries.slice(0, 5);
 
   return (
-    <Card className="bg-[#0B1120]/60 border-[#314158]/40 backdrop-blur-sm col-span-full">
+    <Card className="col-span-full">
       <CardHeader className="pb-3 flex flex-row items-center justify-between">
         <CardTitle className="text-lg font-orbitron flex items-center gap-2">
           <Rocket className="h-5 w-5 text-[#6366F1]" />

@@ -62,7 +62,7 @@ export function RecentActivity({ activities, isLoading }: RecentActivityProps) {
 
   if (isLoading) {
     return (
-      <Card className="bg-[#0B1120]/60 border-[#314158]/40 backdrop-blur-sm h-96">
+      <Card className="h-96">
         <CardHeader className="pb-3">
           <CardTitle className="text-lg font-orbitron flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-[#6366F1]" />
@@ -77,7 +77,7 @@ export function RecentActivity({ activities, isLoading }: RecentActivityProps) {
   }
 
   return (
-    <Card className="bg-[#0B1120]/60 border-[#314158]/40 backdrop-blur-sm h-96">
+    <Card className="h-96">
       <CardHeader className="pb-3 flex flex-row items-center justify-between">
         <CardTitle className="text-lg font-orbitron flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-[#6366F1]" />

@@ -176,7 +176,7 @@ export function PendingApprovals({
                             size="sm"
                             onClick={() => handleApprove(task.id)}
                             disabled={processingIds.has(task.id)}
-                            className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white"
+                            className="bg-[#22C55E]/10 border border-[#22C55E]/30 text-[#22C55E] hover:bg-[#22C55E]/20 transition-all duration-200"
                           >
                             {processingIds.has(task.id) ? (
                               <Clock className="h-4 w-4 mr-1 animate-spin" />

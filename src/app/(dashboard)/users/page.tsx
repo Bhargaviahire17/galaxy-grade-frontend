@@ -100,7 +100,6 @@ function UsersPageContent() {
     <div className="space-y-6">
       <DashboardHeader
         pageTitle="User Management"
-        description="Manage your organization members, roles, and permissions"
         badge={
           <Badge
             variant="outline"

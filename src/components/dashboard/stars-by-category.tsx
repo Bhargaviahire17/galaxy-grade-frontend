@@ -28,7 +28,7 @@ const categoryColors: Record<string, { bar: string; text: string }> = {
 export function StarsByCategory({ categories, isLoading }: StarsByCategoryProps) {
   if (isLoading) {
     return (
-      <Card className="bg-[#0B1120]/60 border-[#314158]/40 backdrop-blur-sm h-100">
+      <Card className="h-100">
         <CardHeader className="pb-3">
           <CardTitle className="text-lg font-orbitron flex items-center gap-2">
             <Award className="h-5 w-5 text-[#F59E0B]" />
@@ -51,7 +51,7 @@ export function StarsByCategory({ categories, isLoading }: StarsByCategoryProps)
   ];
 
   return (
-    <Card className="bg-[#0B1120]/60 border-[#314158]/40 backdrop-blur-sm h-100">
+    <Card className="h-100">
       <CardHeader className="pb-3">
         <CardTitle className="text-lg font-orbitron flex items-center gap-2">
           <Award className="h-5 w-5 text-[#F59E0B]" />

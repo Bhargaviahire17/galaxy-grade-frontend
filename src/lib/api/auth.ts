@@ -16,7 +16,7 @@ export interface ChangePasswordData {
 }
 
 export interface FirstLoginPasswordData {
-  userId: string;
+  userId?: string;
   newPassword: string;
 }
 

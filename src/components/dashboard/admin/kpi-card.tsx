@@ -95,12 +95,12 @@ export function KPICard({
       <Card
         className={cn(
           'relative overflow-hidden rounded-2xl',
-          'bg-gradient-to-br',
+          'bg-[#0B1120]/60 bg-gradient-to-br',
           styles.gradient,
-          'border border-white/10',
-          'backdrop-blur-lg',
+          'border border-[#314158]/40',
+          'backdrop-blur-sm',
           'transition-all duration-300',
-          'hover:border-white/20',
+          'hover:border-[#314158]/80',
           className
         )}
         style={{

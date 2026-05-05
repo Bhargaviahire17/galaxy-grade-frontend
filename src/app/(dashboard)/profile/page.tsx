@@ -1,6 +1,7 @@
 'use client';
 
 import { useProfileOptimized } from '@/hooks/useProfileOptimized';
+import { usePageHeader } from '@/hooks/use-page-header';
 import { AdminProfile } from '@/components/profile/AdminProfile';
 import { UserHeader } from '@/components/profile/UserHeader';
 import { LevelProgressOptimized } from '@/components/profile/LevelProgressOptimized';
@@ -61,6 +62,7 @@ function UserProfile({ user, stats, isLoading }: {
 
 export default function ProfilePage() {
   const { user, stats, isLoading, error, refresh } = useProfileOptimized();
+  usePageHeader({ title: 'Profile' });
 
   if (!user && !isLoading) {
     return (

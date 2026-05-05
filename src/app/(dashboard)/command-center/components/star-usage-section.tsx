@@ -288,7 +288,7 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="w-full max-w-30">
+                        <div className="w-full max-w-[120px]">
                           <div className="flex items-center justify-between text-xs mb-1">
                             <span className={cn(
                               'font-medium',
@@ -325,13 +325,13 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
 
         {/* Footer Stats */}
         {filteredUsage.length > 0 && (
-          <div className="flex items-center justify-between px-6 py-4 border-t border-[#314158]/20 bg-[#0B1120]/30">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 border-t border-[#314158]/20 bg-[#0B1120]/30">
             <p className="text-sm text-[#90A1B9]">
               Showing <span className="font-medium text-white">{filteredUsage.length}</span> of{' '}
               <span className="font-medium text-white">{totalUsers}</span> users
               <span className="ml-2 text-[#90A1B9]/60">(HEAD & LEAD only)</span>
             </p>
-            <div className="flex items-center gap-4 text-sm">
+            <div className="flex flex-wrap items-center gap-4 text-sm">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 <span className="text-[#90A1B9]">

@@ -134,9 +134,9 @@ export function LeadDashboard() {
             />
 
             {/* Team Members Count Card */}
-            <div className="glass-card rounded-2xl border-[#314158]/30 p-6">
+            <div className="bg-[#0B1120]/60 border border-[#314158]/60 backdrop-blur-sm rounded-xl p-6 transition-all duration-500 hover:border-[#6366F1]/40 hover:shadow-[0_20px_60px_rgba(0,0,0,0.5),0_0_100px_rgba(99,102,241,0.2)]">
               <div className="flex items-center gap-4">
-                <div className="p-3 rounded-xl bg-gradient-to-br from-[#6366F1]/20 to-[#C27AFF]/20 border border-[#6366F1]/30">
+                <div className="p-3 rounded-xl bg-[#6366F1]/10 border border-[#6366F1]/20">
                   <Users className="h-6 w-6 text-[#7C86FF]" />
                 </div>
                 <div>

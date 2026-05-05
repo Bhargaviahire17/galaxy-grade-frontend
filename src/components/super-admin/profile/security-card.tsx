@@ -62,8 +62,8 @@ export function SecurityCard({ lastLoginAt }: SecurityCardProps) {
       return setError('Password must be at least 8 characters');
     }
     if (!/[A-Z]/.test(form.newPassword) || !/[a-z]/.test(form.newPassword) ||
-        !/\d/.test(form.newPassword) || !/[!@#$%^&*(),.?":{}|<>]/.test(form.newPassword)) {
-      return setError('Must contain uppercase, lowercase, number and special character');
+        !/\d/.test(form.newPassword) || !/[@$!%*?&]/.test(form.newPassword)) {
+      return setError('Must contain uppercase, lowercase, number and special character (@$!%*?&)');
     }
     if (form.newPassword !== form.confirmPassword) {
       return setError('Passwords do not match');
@@ -79,7 +79,9 @@ export function SecurityCard({ lastLoginAt }: SecurityCardProps) {
       setForm(EMPTY);
       setTimeout(() => setSuccess(false), 5000);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to change password');
+      const raw = err.response?.data?.message;
+      const message = Array.isArray(raw) ? raw[0] : (raw ?? 'Failed to change password');
+      setError(message);
     } finally {
       setLoading(false);
     }

@@ -31,7 +31,7 @@ function SimpleStatCard({ title, value, icon: Icon, isLoading }: {
   isLoading?: boolean;
 }) {
   return (
-    <div className="bg-[#0B1120]/60 border border-[#314158]/40 backdrop-blur-sm rounded-lg p-4">
+    <div className="bg-[#0B1120]/60 border border-[#314158]/60 backdrop-blur-sm rounded-lg p-4 transition-all duration-500 hover:border-[#6366F1]/40 hover:shadow-[0_20px_60px_rgba(0,0,0,0.5),0_0_100px_rgba(99,102,241,0.2)]">
       <div className="flex items-center gap-3">
         <div className="p-2 rounded-lg bg-blue-500/10">
           <Icon className="h-5 w-5 text-blue-400" />
@@ -122,8 +122,8 @@ export function SuperAdminDashboard() {
       </div>
 
       {/* Recent Organizations */}
-      <Card className="bg-[#0B1120]/40 border-[#314158]/20">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
+      <Card>
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3">
             <CardTitle className="text-sm text-[#90A1B9] uppercase tracking-widest font-bold">Recent Organizations</CardTitle>
             <Button asChild variant="primary-ghost" size="sm" className="text-xs">
               <Link href="/super-admin/tenants">View All</Link>

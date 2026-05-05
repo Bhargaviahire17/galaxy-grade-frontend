@@ -32,6 +32,8 @@ export function useAdminProfile(): UseAdminProfileReturn {
 
       if (result.data) {
         setData(result.data);
+      } else if (result.error === 'forbidden') {
+        setError('You do not have permission to access this resource.');
       } else {
         setError(result.error || 'Failed to load admin profile');
       }

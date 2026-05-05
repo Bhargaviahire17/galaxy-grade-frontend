@@ -25,7 +25,7 @@ function StatCard({ title, value, subtitle, icon: Icon, trend, variant = 'primar
   };
 
   return (
-    <Card className="bg-[#0B1120]/60 border-[#314158]/40 backdrop-blur-sm">
+    <Card className="bg-[#0B1120]/60 border-[#314158]/60">
       <CardContent className="p-5">
         <div className="flex items-start justify-between">
           <div>

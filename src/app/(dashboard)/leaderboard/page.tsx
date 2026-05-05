@@ -76,7 +76,7 @@ export default function LeaderboardPage() {
     return (
     <div className="space-y-6">
         <Skeleton className="h-16 w-full bg-[#1E293B]" />
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Skeleton className="h-48 bg-[#1E293B]" />
           <Skeleton className="h-48 bg-[#1E293B]" />
           <Skeleton className="h-48 bg-[#1E293B]" />
@@ -89,7 +89,7 @@ export default function LeaderboardPage() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-16 w-full bg-[#1E293B]" />
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Skeleton className="h-48 bg-[#1E293B]" />
           <Skeleton className="h-48 bg-[#1E293B]" />
           <Skeleton className="h-48 bg-[#1E293B]" />
@@ -184,7 +184,7 @@ export default function LeaderboardPage() {
           {/* Background Glow */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#6366F1]/10 to-transparent rounded-3xl blur-3xl" />
 
-          <div className="relative grid grid-cols-3 gap-4 items-end max-w-2xl mx-auto">
+          <div className="relative grid grid-cols-3 gap-2 sm:gap-4 items-end max-w-2xl mx-auto">
             {/* Rank 2 */}
             {topThree[1] && (
               <div className="flex flex-col items-center">

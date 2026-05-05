@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useAuth } from '@/stores/auth.store';
 import { useConfig } from '@/stores/config.store';
 import { AccessDenied } from '@/components/auth/access-denied';
+import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { StarLimitsSection } from './components/star-limits-section';
 import { StarUsageSection } from './components/star-usage-section';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -37,6 +38,10 @@ export default function CommandCenterPage() {
     }
   }, [canAccess, fetchStarLimits, fetchStarUsage]);
 
+  const headerDescription = canConfigure
+    ? 'Configure star limits and monitor usage across your organization'
+    : 'View star limits and usage data across your organization';
+
   if (isUserLoading) {
     return (
       <div className="space-y-6">
@@ -65,15 +70,7 @@ export default function CommandCenterPage() {
 
   return (
     <div className="space-y-6">
-      {/* Compact Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-white font-orbitron tracking-tight">Command Center</h1>
-        <p className="text-[#90A1B9] mt-1 text-sm">
-          {canConfigure
-            ? "Configure star limits and monitor usage across your organization"
-            : "View star limits and usage data across your organization"}
-        </p>
-      </div>
+      <DashboardHeader pageTitle="Command Center" description={headerDescription} />
 
       {!canConfigure && (
         <Alert className="bg-blue-500/10 border-blue-500/20">

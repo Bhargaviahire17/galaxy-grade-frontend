@@ -83,6 +83,12 @@ api.interceptors.response.use(
       console.error(`❌ [API Error] ${error.config.method?.toUpperCase()} ${fullUrl} - ${error.response?.status} ${error.response?.statusText}`);
     }
 
+    // Handle 403 Forbidden - insufficient permissions
+    if (error.response?.status === 403) {
+      console.error('🚫 [API] Forbidden (403):', error.config?.url, error.response.data?.message || error.response.data);
+      return Promise.reject(error);
+    }
+
     // Handle 429 Too Many Requests - Rate limiting
     if (error.response?.status === 429) {
       console.warn('🚦 Rate limited (429). Please wait before making more requests.');

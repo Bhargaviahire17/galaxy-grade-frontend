@@ -59,15 +59,16 @@ export function UsersTable({ users, isLoading, onAssignManager }: UsersTableProp
 
   return (
     <TooltipProvider>
-      <div className="overflow-x-auto">
+      <div className="bg-[#0B1120]/60 border border-[#314158]/40 backdrop-blur-sm rounded-lg overflow-hidden">
+        <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="border-[#314158]/20 hover:bg-transparent">
-              <TableHead className="text-[#90A1B9] font-medium">User</TableHead>
-              <TableHead className="text-[#90A1B9] font-medium">Role</TableHead>
-              <TableHead className="text-[#90A1B9] font-medium">Manager / Team</TableHead>
-              <TableHead className="text-[#90A1B9] font-medium">Status</TableHead>
-              <TableHead className="text-[#90A1B9] font-medium text-right">Actions</TableHead>
+            <TableRow className="border-b border-[#314158]/40 bg-[#0F172A]/60 hover:bg-transparent">
+              <TableHead className="px-4 py-3 text-xs font-semibold text-[#90A1B9] uppercase tracking-wider">User</TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold text-[#90A1B9] uppercase tracking-wider">Role</TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold text-[#90A1B9] uppercase tracking-wider">Manager / Team</TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold text-[#90A1B9] uppercase tracking-wider">Status</TableHead>
+              <TableHead className="px-4 py-3 text-xs font-semibold text-[#90A1B9] uppercase tracking-wider text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -80,13 +81,13 @@ export function UsersTable({ users, isLoading, onAssignManager }: UsersTableProp
                 <TableRow 
                   key={user.id} 
                   className={cn(
-                    "border-[#314158]/10 transition-colors",
+                    "border-b border-[#314158]/20 hover:bg-[#1E293B]/30 transition-colors",
                     isSelf && "bg-[#6366F1]/5",
                     !user.isActive && "opacity-60"
                   )}
                 >
                   {/* User Column */}
-                  <TableCell>
+                  <TableCell className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <Avatar className="h-9 w-9 border border-[#314158]/50">
                         <AvatarFallback className="bg-[#1E293B] text-[#90A1B9] text-xs font-medium">
@@ -128,7 +129,7 @@ export function UsersTable({ users, isLoading, onAssignManager }: UsersTableProp
                   </TableCell>
 
                   {/* Role Column */}
-                  <TableCell>
+                  <TableCell className="px-4 py-3">
                     <Badge 
                       variant="outline" 
                       className={cn("text-xs font-medium", getRoleBadgeColor(user.role))}
@@ -138,7 +139,7 @@ export function UsersTable({ users, isLoading, onAssignManager }: UsersTableProp
                   </TableCell>
 
                   {/* Manager Column */}
-                  <TableCell>
+                  <TableCell className="px-4 py-3">
                     {hasManager ? (
                       <div className="flex items-center gap-2">
                         <UserCheck className="h-3.5 w-3.5 text-[#62748E]" />
@@ -158,7 +159,7 @@ export function UsersTable({ users, isLoading, onAssignManager }: UsersTableProp
                   </TableCell>
 
                   {/* Status Column */}
-                  <TableCell>
+                  <TableCell className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <div className={cn(
                         "h-2 w-2 rounded-full",
@@ -174,7 +175,7 @@ export function UsersTable({ users, isLoading, onAssignManager }: UsersTableProp
                   </TableCell>
 
                   {/* Actions Column */}
-                  <TableCell className="text-right">
+                  <TableCell className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-1">
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -305,6 +306,7 @@ export function UsersTable({ users, isLoading, onAssignManager }: UsersTableProp
             })}
           </TableBody>
         </Table>
+        </div>
       </div>
 
       {/* Confirmation Modal for Deactivation */}

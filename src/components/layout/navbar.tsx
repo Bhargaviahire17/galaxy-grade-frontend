@@ -18,9 +18,9 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-[#0B1120]/80 backdrop-blur-xl">
-      <div className="flex h-16 items-center justify-between px-6">
+      <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Left — Page title injected by active page */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 pl-10 lg:pl-0">
           {title && (
             <>
               <div className="flex items-center gap-3">
@@ -56,8 +56,8 @@ export function Navbar() {
                 'transition-all duration-300'
               )}
             >
-              <Rocket className="h-4 w-4 mr-2" />
-              Quick Launch
+              <Rocket className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Quick Launch</span>
             </Button>
           )}
 

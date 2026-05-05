@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAdminProfile } from '@/hooks/useAdminProfile';
 import { profileService } from '@/services/profile.service';
 import { 
@@ -23,7 +23,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatDistanceToNow, format, isValid, parseISO } from 'date-fns';
+import { safeRelativeTime, safeFullDate } from '@/lib/date';
 
 interface SectionCardProps {
   title: string;
@@ -50,29 +50,6 @@ function SectionCard({ title, description, icon: Icon, children, className }: Se
       <CardContent>{children}</CardContent>
     </Card>
   );
-}
-
-// Safe date formatting functions with proper null handling
-function formatDateRelative(date: string | null | undefined): string {
-  if (!date) return 'Never';
-  try {
-    const parsed = typeof date === 'string' ? parseISO(date) : new Date(date);
-    if (!isValid(parsed)) return 'Never';
-    return formatDistanceToNow(parsed, { addSuffix: true });
-  } catch {
-    return 'Never';
-  }
-}
-
-function formatDateFull(date: string | null | undefined): string {
-  if (!date) return 'N/A';
-  try {
-    const parsed = typeof date === 'string' ? parseISO(date) : new Date(date);
-    if (!isValid(parsed)) return 'N/A';
-    return format(parsed, 'MMM d, yyyy h:mm a');
-  } catch {
-    return 'N/A';
-  }
 }
 
 // Change Password Dialog Component
@@ -338,7 +315,6 @@ export function AdminProfile() {
   }
 
   const identity = data?.identity;
-  const security = data?.security;
 
   return (
     <div className="space-y-4">
@@ -385,22 +361,26 @@ export function AdminProfile() {
                 <Building2 className="h-4 w-4 text-[#62748E]" />
                 {loading ? <Skeleton className="h-4 w-32 bg-[#1E293B]" /> : identity?.organization}
               </div>
-              <div className="flex items-center gap-2 text-[#90A1B9]">
-                <Clock className="h-4 w-4 text-[#62748E]" />
-                {loading ? (
-                  <Skeleton className="h-4 w-32 bg-[#1E293B]" />
-                ) : (
-                  <span>Last login: <span className="text-white">{formatDateRelative(identity?.lastLoginAt)}</span></span>
-                )}
-              </div>
-              <div className="flex items-center gap-2 text-[#90A1B9]">
-                <Shield className="h-4 w-4 text-[#62748E]" />
-                {loading ? (
-                  <Skeleton className="h-4 w-32 bg-[#1E293B]" />
-                ) : (
-                  <span>Created: <span className="text-white">{formatDateFull(identity?.createdAt)}</span></span>
-                )}
-              </div>
+              {(loading || identity?.lastLoginAt) && (
+                <div className="flex items-center gap-2 text-[#90A1B9]">
+                  <Clock className="h-4 w-4 text-[#62748E]" />
+                  {loading ? (
+                    <Skeleton className="h-4 w-32 bg-[#1E293B]" />
+                  ) : (
+                    <span>Last login: <span className="text-white">{safeRelativeTime(identity?.lastLoginAt)}</span></span>
+                  )}
+                </div>
+              )}
+              {(loading || identity?.createdAt) && (
+                <div className="flex items-center gap-2 text-[#90A1B9]">
+                  <Shield className="h-4 w-4 text-[#62748E]" />
+                  {loading ? (
+                    <Skeleton className="h-4 w-32 bg-[#1E293B]" />
+                  ) : (
+                    <span>Created: <span className="text-white">{safeFullDate(identity?.createdAt)}</span></span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -428,47 +408,6 @@ export function AdminProfile() {
               <p className="text-xs text-[#62748E]">Update your credentials</p>
             </div>
           </Button>
-
-          {/* Account Status */}
-          <div className="p-3 rounded-lg bg-[#0B1120]/60 border border-[#314158]/30">
-            <div className="flex items-center gap-3">
-              <div className={cn(
-                "h-8 w-8 rounded-lg flex items-center justify-center",
-                security?.accountStatus === 'Active' ? "bg-[#10B981]/10" : "bg-[#EF4444]/10"
-              )}>
-                <Shield className={cn(
-                  "h-4 w-4",
-                  security?.accountStatus === 'Active' ? "text-[#10B981]" : "text-[#EF4444]"
-                )} />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-white">Account Status</p>
-                <p className="text-xs text-[#62748E]">
-                  {loading ? 'Loading...' : security?.accountStatus || 'Active'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Last Login */}
-          <div className="p-3 rounded-lg bg-[#0B1120]/60 border border-[#314158]/30">
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-lg bg-[#6366F1]/10 flex items-center justify-center">
-                <Clock className="h-4 w-4 text-[#6366F1]" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-white">Last Login</p>
-                <p className="text-xs text-[#62748E]">
-                  {loading ? 'Loading...' : formatDateFull(security?.lastLoginAt)}
-                </p>
-              </div>
-            </div>
-            {security?.forcePasswordChange && (
-              <div className="mt-2 p-2 rounded bg-[#F59E0B]/10 border border-[#F59E0B]/30">
-                <p className="text-xs text-[#F59E0B]">Password change required on first login</p>
-              </div>
-            )}
-          </div>
         </div>
       </SectionCard>
 
@@ -479,8 +418,7 @@ export function AdminProfile() {
       />
 
       {/* Data Freshness */}
-      <div className="flex items-center justify-between text-xs text-[#62748E] px-1">
-        <span>Last updated: {data?.lastUpdated ? formatDateRelative(data.lastUpdated) : 'Unknown'}</span>
+      <div className="flex items-center justify-end text-xs text-[#62748E] px-1">
         <Button variant="ghost" size="sm" onClick={refresh} className="h-6 gap-1 text-[#90A1B9] hover:text-white">
           <RefreshCw className="h-3 w-3" />
           Refresh

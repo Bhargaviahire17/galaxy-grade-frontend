@@ -456,6 +456,9 @@ export const profileService = {
       const data = unwrapResponse<AdminProfileSummary>(response.data);
       return { data, error: null };
     } catch (error: any) {
+      if (error.response?.status === 403) {
+        return { data: null, error: 'forbidden' };
+      }
       const message = error.response?.data?.message || error.message || 'Failed to fetch admin profile summary';
       console.error('[ProfileService] getAdminProfileSummary failed:', message);
       return { data: null, error: message };

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useAuthStore } from '@/stores/auth.store';
 
 export interface StarLimit {
   id: string;
@@ -109,9 +110,7 @@ const transformLimits = (data: any[]) => {
 
 // API helper
 const apiFetch = async (url: string, options?: RequestInit) => {
-  const token = localStorage.getItem('auth-storage') 
-    ? JSON.parse(localStorage.getItem('auth-storage')!).state?.token 
-    : null;
+  const token = useAuthStore.getState().token;
   
   console.log(`[API] ${options?.method || 'GET'} ${url} - Token exists: ${!!token}`);
     

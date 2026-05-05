@@ -132,7 +132,7 @@ export function StarLimitsSection({ limits, isLoading, readOnly = false }: StarL
   return (
     <Card className="border-[#314158]/30 bg-[#0F172A]/60 backdrop-blur-xl overflow-hidden">
       <CardHeader className="border-b border-[#314158]/20">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-linear-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/20">
               <Settings2 className="h-5 w-5 text-indigo-400" />

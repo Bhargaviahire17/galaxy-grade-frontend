@@ -130,7 +130,7 @@ function OrgNodeDisplay({ node, depth = 0, isLast = true, parentExpanded = true 
 export function OrgTreePreview({ data, isLoading, className }: OrgTreePreviewProps) {
   if (isLoading) {
     return (
-      <Card className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-lg">
+      <Card className="rounded-2xl border border-[#314158]/40 bg-[#0B1120]/60 backdrop-blur-sm">
         <CardHeader>
           <Skeleton className="h-6 w-48 bg-[#1E293B]" />
           <Skeleton className="h-4 w-32 bg-[#1E293B]" />
@@ -148,7 +148,7 @@ export function OrgTreePreview({ data, isLoading, className }: OrgTreePreviewPro
 
   if (!data) {
     return (
-      <Card className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-lg">
+      <Card className="rounded-2xl border border-[#314158]/40 bg-[#0B1120]/60 backdrop-blur-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white font-[family-name:var(--font-orbitron)]">
             <Network className="h-5 w-5 text-[#C27AFF]" />
@@ -200,7 +200,7 @@ export function OrgTreePreview({ data, isLoading, className }: OrgTreePreviewPro
       transition={{ duration: 0.5, delay: 0.5 }}
     >
       <Card 
-        className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/5 to-transparent backdrop-blur-lg overflow-hidden"
+        className="rounded-2xl border border-[#314158]/40 bg-[#0B1120]/60 backdrop-blur-sm overflow-hidden"
         style={{ boxShadow: '0 4px 24px rgba(194,122,255,0.1)' }}
       >
         <CardHeader>

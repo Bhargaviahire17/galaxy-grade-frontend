@@ -51,7 +51,7 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
 export function TaskTrendsChart({ data, isLoading, className }: TaskTrendsChartProps) {
   if (isLoading) {
     return (
-      <Card className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-lg">
+      <Card className="rounded-2xl border border-[#314158]/40 bg-[#0B1120]/60 backdrop-blur-sm">
         <CardHeader>
           <Skeleton className="h-6 w-48 bg-[#1E293B]" />
           <Skeleton className="h-4 w-32 bg-[#1E293B]" />
@@ -65,7 +65,7 @@ export function TaskTrendsChart({ data, isLoading, className }: TaskTrendsChartP
 
   if (!data || data.length === 0) {
     return (
-      <Card className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-lg">
+      <Card className="rounded-2xl border border-[#314158]/40 bg-[#0B1120]/60 backdrop-blur-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-white font-[family-name:var(--font-orbitron)]">
             <TrendingUp className="h-5 w-5 text-[#6366F1]" />
@@ -96,7 +96,7 @@ export function TaskTrendsChart({ data, isLoading, className }: TaskTrendsChartP
       transition={{ duration: 0.5, delay: 0.2 }}
     >
       <Card 
-        className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/5 to-transparent backdrop-blur-lg overflow-hidden"
+        className="rounded-2xl border border-[#314158]/40 bg-[#0B1120]/60 backdrop-blur-sm overflow-hidden"
         style={{ boxShadow: '0 4px 24px rgba(99,102,241,0.1)' }}
       >
         <CardHeader>
