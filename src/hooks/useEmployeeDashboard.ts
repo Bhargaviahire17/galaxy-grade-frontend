@@ -60,7 +60,6 @@ export interface EmployeeDashboardData {
   stars: MappedStarsData | null;
   level: MappedLevelData | null;
   todayFocus: TodayFocusData;
-  recentActivity: any[];
 }
 
 export interface UseEmployeeDashboardReturn {
@@ -96,10 +95,24 @@ export function useEmployeeDashboard(): UseEmployeeDashboardReturn {
   // CRITICAL SAFETY: Ensure tasks is always an array
   const safeTasks: Task[] = Array.isArray(data?.tasks) ? data.tasks : [];
 
-  // Calculate today's focus from tasks
+  // Calculate today's focus from tasks with real-time intelligence
   const calculateTodayFocus = (tasks: Task[]): TodayFocusData => {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    // Priority order: IN_PROGRESS -> SUBMITTED -> REASSIGNED -> ASSIGNED
+    const inProgressTasks = tasks.filter(t => t.status === 'IN_PROGRESS');
+    const submittedTasks = tasks.filter(t => t.status === 'SUBMITTED' || t.status === 'PENDING_APPROVAL');
+    const needsRevisionTasks = tasks.filter(t => t.status === 'REASSIGNED');
+    const assignedTasks = tasks.filter(t => t.status === 'ASSIGNED');
+    
+    // Combine in priority order, max 3 tasks
+    const priorityTasks = [
+      ...inProgressTasks.slice(0, 3),
+      ...submittedTasks.slice(0, Math.max(0, 3 - inProgressTasks.length)),
+      ...needsRevisionTasks.slice(0, Math.max(0, 3 - inProgressTasks.length - submittedTasks.length)),
+      ...assignedTasks.slice(0, Math.max(0, 3 - inProgressTasks.length - submittedTasks.length - needsRevisionTasks.length))
+    ].slice(0, 3);
     
     const dueToday = tasks.filter(t => {
       if (!t.deadline) return false;
@@ -107,20 +120,20 @@ export function useEmployeeDashboard(): UseEmployeeDashboardReturn {
       return due.getFullYear() === today.getFullYear() &&
              due.getMonth() === today.getMonth() &&
              due.getDate() === today.getDate() &&
-             t.status !== 'APPROVED' && t.status !== 'SUBMITTED';
+             t.status !== 'APPROVED';
     });
 
     const overdue = tasks.filter(t => {
       if (!t.deadline) return false;
       const due = new Date(t.deadline);
-      return due < today && t.status !== 'APPROVED' && t.status !== 'SUBMITTED';
+      return due < today && t.status !== 'APPROVED';
     });
 
-    // Note: Tasks currently don't have priority field in schema
-    // Using empty array for now - can be updated when priority is added
-    const highPriority: Task[] = [];
-
-    return { dueToday, overdue, highPriority };
+    return { 
+      dueToday, 
+      overdue, 
+      highPriority: priorityTasks
+    };
   };
 
   // Map API response to dashboard data format
@@ -146,7 +159,7 @@ export function useEmployeeDashboard(): UseEmployeeDashboardReturn {
       monthlyXP: 0
     } : null,
     stars: data?.stars ? {
-      totalStars: data.stars.total || 0,
+      totalStars: (data.stars.silver || 0) + (data.stars.gold || 0) + (data.stars.platinum || 0),
       silverStars: data.stars.silver || 0,
       goldStars: data.stars.gold || 0,
       platinumStars: data.stars.platinum || 0,
@@ -161,7 +174,6 @@ export function useEmployeeDashboard(): UseEmployeeDashboardReturn {
       progressPercentage: data.xp?.progressPercentage || 0
     } : null,
     todayFocus: calculateTodayFocus(safeTasks),
-    recentActivity: [] // No activity data in new API yet
   };
 
   // Update calculated stats

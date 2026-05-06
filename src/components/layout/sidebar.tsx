@@ -39,8 +39,10 @@ export function Sidebar({ className }: SidebarProps) {
   };
 
   // Get user initials for avatar
-  const getInitials = (name: string) => {
+  const getInitials = (name?: string | null) => {
+    if (!name?.trim()) return '?';
     return name
+      .trim()
       .split(' ')
       .map((n) => n[0])
       .join('')
@@ -158,7 +160,7 @@ export function Sidebar({ className }: SidebarProps) {
             
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-white truncate font-space-grotesk">
-                {user.name}
+                {user.name || user.email}
               </p>
               <p className="text-xs text-[#62748E] font-space-grotesk">
                 {roleDisplayNames[user.role]}

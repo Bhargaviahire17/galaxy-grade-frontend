@@ -1,8 +1,6 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,7 +10,11 @@ import {
   PlayCircle,
   Zap,
   Calendar,
+  Hourglass,
+  Lightbulb,
+  RefreshCw,
   User,
+  Send,
 } from 'lucide-react';
 import type { Task } from '@/lib/types';
 
@@ -22,47 +24,93 @@ interface TaskCardProps {
   showActions?: boolean;
   onApprove?: (id: string) => void;
   onReject?: (id: string) => void;
+  onReassign?: (id: string) => void;
   onSubmit?: (id: string) => void;
   isSubmitting?: boolean;
   className?: string;
 }
 
-const statusConfig: Record<string, { label: string; icon: typeof Clock; color: string; bg: string; border: string }> = {
+const statusConfig: Record<
+  string,
+  {
+    label: string;
+    icon: typeof Clock;
+    color: string;
+    textColor: string;
+    glowColor: string;
+    badgeGradient: string;
+    iconBg: string;
+  }
+> = {
   ASSIGNED: {
-    label: 'Pending',
+    label: 'Assigned',
     icon: Clock,
-    color: 'text-[#64748B]',
-    bg: 'bg-[#64748B]/10',
-    border: 'border-[#64748B]/30',
+    color: '#64748B',
+    textColor: 'text-slate-400',
+    glowColor: 'shadow-slate-500/20',
+    badgeGradient: 'from-slate-500/20 to-slate-600/20 border-slate-500/30 text-slate-300',
+    iconBg: 'bg-slate-500/15 border border-slate-500/20',
+  },
+  PENDING_APPROVAL: {
+    label: 'Pending Approval',
+    icon: Hourglass,
+    color: '#EAB308',
+    textColor: 'text-yellow-400',
+    glowColor: 'shadow-yellow-500/20',
+    badgeGradient: 'from-yellow-500/20 to-amber-500/20 border-yellow-500/30 text-yellow-300',
+    iconBg: 'bg-yellow-500/15 border border-yellow-500/20',
   },
   IN_PROGRESS: {
     label: 'In Progress',
     icon: PlayCircle,
-    color: 'text-[#3B82F6]',
-    bg: 'bg-[#3B82F6]/10',
-    border: 'border-[#3B82F6]/30',
+    color: '#3B82F6',
+    textColor: 'text-blue-400',
+    glowColor: 'shadow-blue-500/20',
+    badgeGradient: 'from-blue-500/20 to-blue-600/20 border-blue-500/30 text-blue-300',
+    iconBg: 'bg-blue-500/15 border border-blue-500/20',
   },
   SUBMITTED: {
     label: 'Submitted',
-    icon: CheckCircle2,
-    color: 'text-[#F59E0B]',
-    bg: 'bg-[#F59E0B]/10',
-    border: 'border-[#F59E0B]/30',
+    icon: Send,
+    color: '#F59E0B',
+    textColor: 'text-amber-400',
+    glowColor: 'shadow-amber-500/20',
+    badgeGradient: 'from-amber-500/20 to-orange-500/20 border-amber-500/30 text-amber-300',
+    iconBg: 'bg-amber-500/15 border border-amber-500/20',
   },
   APPROVED: {
     label: 'Approved',
     icon: CheckCircle2,
-    color: 'text-[#22C55E]',
-    bg: 'bg-[#22C55E]/10',
-    border: 'border-[#22C55E]/30',
+    color: '#22C55E',
+    textColor: 'text-emerald-400',
+    glowColor: 'shadow-emerald-500/20',
+    badgeGradient: 'from-emerald-500/20 to-green-500/20 border-emerald-500/30 text-emerald-300',
+    iconBg: 'bg-emerald-500/15 border border-emerald-500/20',
   },
   REJECTED: {
     label: 'Rejected',
     icon: AlertCircle,
-    color: 'text-[#EF4444]',
-    bg: 'bg-[#EF4444]/10',
-    border: 'border-[#EF4444]/30',
+    color: '#EF4444',
+    textColor: 'text-red-400',
+    glowColor: 'shadow-red-500/20',
+    badgeGradient: 'from-red-500/20 to-red-600/20 border-red-500/30 text-red-300',
+    iconBg: 'bg-red-500/15 border border-red-500/20',
   },
+  REASSIGNED: {
+    label: 'Needs Revision',
+    icon: RefreshCw,
+    color: '#F97316',
+    textColor: 'text-orange-400',
+    glowColor: 'shadow-orange-500/20',
+    badgeGradient: 'from-orange-500/20 to-orange-600/20 border-orange-500/30 text-orange-300',
+    iconBg: 'bg-orange-500/15 border border-orange-500/20',
+  },
+};
+
+const starBadge: Record<string, { label: string; color: string; bg: string }> = {
+  GOLD: { label: '★ Gold', color: 'text-[#FFD700]', bg: 'bg-[#FFD700]/10 border-[#FFD700]/20' },
+  SILVER: { label: '★ Silver', color: 'text-[#C0C0C0]', bg: 'bg-[#C0C0C0]/10 border-[#C0C0C0]/20' },
+  PLATINUM: { label: '★ Platinum', color: 'text-[#E5E4E2]', bg: 'bg-[#E5E4E2]/10 border-[#E5E4E2]/20' },
 };
 
 export function TaskCard({
@@ -71,6 +119,7 @@ export function TaskCard({
   showActions = false,
   onApprove,
   onReject,
+  onReassign,
   onSubmit,
   isSubmitting = false,
   className,
@@ -79,130 +128,141 @@ export function TaskCard({
   const StatusIcon = status.icon;
 
   const deadline = task.deadline ? new Date(task.deadline) : null;
-  const isOverdue = deadline && deadline < new Date() && !['APPROVED', 'SUBMITTED'].includes(task.status);
+  const isOverdue =
+    deadline &&
+    deadline < new Date() &&
+    !['APPROVED', 'SUBMITTED', 'PENDING_APPROVAL'].includes(task.status);
   const daysUntilDue = deadline
     ? Math.ceil((deadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
     : null;
 
+  const xp = task.xpValue || task.xpReward || 0;
+  const rewardStar = task.rewardStars ? starBadge[task.rewardStars] : null;
+
+  const hasActions =
+    showActions &&
+    (task.status === 'SUBMITTED' ||
+      task.status === 'PENDING_APPROVAL' ||
+      task.status === 'ASSIGNED' ||
+      task.status === 'IN_PROGRESS' ||
+      task.status === 'REASSIGNED');
+
   return (
-    <Card
+    <div
       className={cn(
-        'bg-[#0B1120]/80 border-[#314158]/50 overflow-hidden transition-all hover:border-[#6366F1]/30',
+        'rounded-3xl border border-white/10 bg-[#0B1220]/90 backdrop-blur-xl',
+        'shadow-[0_0_0_1px_rgba(255,255,255,0.03)]',
+        'p-4 transition-all duration-300',
+        'hover:border-purple-500/30 hover:bg-[#121C33]',
         className
       )}
     >
-      <CardContent className="p-4">
-        <div className="flex items-start gap-4">
-          {/* Status Icon */}
-          <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', status.bg)}>
-            <StatusIcon className={cn('h-5 w-5', status.color)} />
+      <div className="flex items-start justify-between gap-4">
+        {/* Left */}
+        <div className="flex gap-3 flex-1 min-w-0">
+          <div className={cn('w-11 h-11 rounded-2xl flex items-center justify-center shrink-0', status.iconBg)}>
+            <StatusIcon className={cn('h-5 w-5', status.textColor)} />
           </div>
-
-          {/* Main Content */}
-          <div className="flex-1 min-w-0 space-y-2">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex-1 min-w-0">
-                <p className="text-base font-semibold text-white line-clamp-1">{task.title}</p>
-                {task.description && (
-                  <p className="text-sm text-[#90A1B9] line-clamp-2 mt-1">{task.description}</p>
-                )}
-              </div>
-
-              {/* XP Reward */}
-              {task.xpReward > 0 && (
-                <Badge variant="secondary" className="shrink-0 bg-[#FFD700]/10 text-[#FFD700] border-0">
-                  <Zap className="h-3 w-3 mr-1" />
-                  +{task.xpReward} XP
-                </Badge>
+          <div className="flex-1 min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-base font-semibold text-white line-clamp-1">{task.title}</p>
+              {task.isSelfInitiated && (
+                <span className="inline-flex items-center gap-1 h-5 px-2 rounded-md bg-[#8B5CF6]/15 border border-[#8B5CF6]/25 text-[#A78BFA] text-[10px] font-medium shrink-0">
+                  <Lightbulb className="h-2.5 w-2.5" />Suggested
+                </span>
               )}
             </div>
-
-            {/* Meta Row */}
-            <div className="flex flex-wrap items-center gap-3 text-xs text-[#90A1B9]">
-              <Badge variant="outline" className={cn('text-xs', status.color, status.border)}>
-                {status.label}
-              </Badge>
-
+            {task.description && (
+              <p className="text-xs text-slate-400 line-clamp-2">{task.description}</p>
+            )}
+            {/* Meta pills */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {xp > 0 && (
+                <span className="h-7 px-2.5 rounded-lg bg-[#FFD700]/10 border border-[#FFD700]/15 text-[11px] text-[#FFD700] font-semibold flex items-center gap-1">
+                  <Zap className="h-3 w-3" />+{xp} XP
+                </span>
+              )}
+              {rewardStar && (
+                <span className={cn('h-7 px-2.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1', rewardStar.bg, rewardStar.color)}>
+                  {rewardStar.label}
+                </span>
+              )}
               {deadline && (
-                <span className={cn('flex items-center gap-1', isOverdue && 'text-[#EF4444]')}>
+                <span className={cn('h-7 px-2.5 rounded-lg bg-white/[0.04] border border-white/5 text-[11px] flex items-center gap-1', isOverdue ? 'text-red-400 border-red-500/20 bg-red-500/10' : 'text-slate-400')}>
                   <Calendar className="h-3 w-3" />
-                  {isOverdue
-                    ? 'Overdue'
-                    : daysUntilDue === 0
-                    ? 'Due today'
-                    : daysUntilDue === 1
-                    ? 'Due tomorrow'
-                    : `Due in ${daysUntilDue} days`}
+                  {isOverdue ? 'Overdue' : daysUntilDue === 0 ? 'Due today' : daysUntilDue === 1 ? 'Due tomorrow' : `Due in ${daysUntilDue}d`}
                 </span>
               )}
-
               {showAssignee && task.assignedTo && (
-                <span className="flex items-center gap-1">
-                  <Avatar className="h-4 w-4">
-                    <AvatarFallback className="text-[8px] bg-[#6366F1]/20 text-[#6366F1]">
-                      {task.assignedTo.name.charAt(0).toUpperCase()}
-                    </AvatarFallback>
+                <span className="h-7 px-2.5 rounded-lg bg-white/[0.04] border border-white/5 text-[11px] text-slate-400 flex items-center gap-1">
+                  <Avatar className="h-3.5 w-3.5">
+                    <AvatarFallback className="text-[7px] bg-[#6366F1]/20 text-[#6366F1]">{task.assignedTo.name.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <span className="truncate max-w-[100px]">{task.assignedTo.name}</span>
+                  {task.assignedTo.name}
+                </span>
+              )}
+              {task.assignedBy && (
+                <span className="h-7 px-2.5 rounded-lg bg-white/[0.04] border border-white/5 text-[11px] text-slate-400 flex items-center gap-1">
+                  <User className="h-3 w-3 text-slate-500" />by {task.assignedBy.name}
                 </span>
               )}
             </div>
-
-            {/* Rejection reason */}
-            {task.status === 'REJECTED' && task.rejectionReason && (
-              <div className="p-2 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/20">
-                <p className="text-xs text-[#EF4444]">
-                  <AlertCircle className="h-3 w-3 inline mr-1" />
-                  {task.rejectionReason}
-                </p>
-              </div>
+            {/* Inline notes */}
+            {task.status === 'REJECTED' && (task.rejectionReason || task.submissionNote) && (
+              <p className="text-[11px] text-red-400 flex items-start gap-1.5 pt-0.5">
+                <AlertCircle className="h-3 w-3 mt-0.5 shrink-0" />{task.rejectionReason || task.submissionNote}
+              </p>
             )}
-
-            {/* Approve / Reject actions (for HEAD/LEAD reviewing SUBMITTED tasks) */}
-            {showActions && task.status === 'SUBMITTED' && (onApprove || onReject) && (
-              <div className="flex items-center gap-2 pt-2 border-t border-[#314158]/50">
-                {onApprove && (
-                  <Button
-                    size="sm"
-                    onClick={() => onApprove(task.id)}
-                    className="bg-[#22C55E] hover:bg-[#16A34A] text-white"
-                  >
-                    <CheckCircle2 className="h-4 w-4 mr-1" />
-                    Approve
-                  </Button>
-                )}
-                {onReject && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onReject(task.id)}
-                    className="border-[#EF4444]/30 text-[#EF4444] hover:bg-[#EF4444]/10"
-                  >
-                    <AlertCircle className="h-4 w-4 mr-1" />
-                    Reject
-                  </Button>
-                )}
-              </div>
-            )}
-
-            {/* Submit action (for EMPLOYEE on IN_PROGRESS tasks) */}
-            {showActions && task.status === 'IN_PROGRESS' && onSubmit && (
-              <div className="flex items-center gap-2 pt-2 border-t border-[#314158]/50">
-                <Button
-                  size="sm"
-                  onClick={() => onSubmit(task.id)}
-                  disabled={isSubmitting}
-                  className="bg-[#6366F1] hover:bg-[#5558E3] text-white"
-                >
-                  <CheckCircle2 className="h-4 w-4 mr-1" />
-                  {isSubmitting ? 'Submitting...' : 'Submit for Review'}
-                </Button>
-              </div>
+            {task.status === 'REASSIGNED' && task.feedbackNote && (
+              <p className="text-[11px] text-orange-400 flex items-start gap-1.5 pt-0.5">
+                <RefreshCw className="h-3 w-3 mt-0.5 shrink-0" />Feedback: {task.feedbackNote}
+              </p>
             )}
           </div>
         </div>
-      </CardContent>
-    </Card>
+
+        {/* Right: status + actions */}
+        <div className="shrink-0 flex flex-col items-end gap-2">
+          <div className={cn('h-7 px-3 rounded-xl font-medium text-[11px] flex items-center gap-1.5 bg-gradient-to-r border', status.badgeGradient)}>
+            <StatusIcon className="h-3 w-3" />{status.label}
+          </div>
+          {hasActions && (
+            <div className="flex items-center gap-1.5">
+              {onApprove && (task.status === 'SUBMITTED' || task.status === 'PENDING_APPROVAL') && (
+                <Button size="sm" onClick={() => onApprove(task.id)} className="h-9 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-white text-xs border-0">
+                  <CheckCircle2 className="h-3.5 w-3.5 mr-1" />Approve
+                </Button>
+              )}
+              {onReassign && task.status === 'SUBMITTED' && (
+                <Button size="sm" variant="outline" onClick={() => onReassign(task.id)} className="h-9 px-4 rounded-xl border border-orange-500/40 text-orange-400 hover:bg-orange-500/10 bg-transparent text-xs">
+                  <RefreshCw className="h-3.5 w-3.5 mr-1" />Revise
+                </Button>
+              )}
+              {onReject && (task.status === 'SUBMITTED' || task.status === 'PENDING_APPROVAL') && (
+                <Button size="sm" variant="outline" onClick={() => onReject(task.id)} className="h-9 px-4 rounded-xl border border-red-500/40 text-red-400 hover:bg-red-500/10 bg-transparent text-xs">
+                  <AlertCircle className="h-3.5 w-3.5 mr-1" />Reject
+                </Button>
+              )}
+              {task.status === 'ASSIGNED' && onSubmit && (
+                <Button size="sm" onClick={() => onSubmit(task.id)} disabled={isSubmitting} className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#6366F1] hover:from-[#2563EB] hover:to-[#5558E0] text-white text-xs border-0">
+                  <PlayCircle className="h-3.5 w-3.5 mr-1" />{isSubmitting ? 'Starting...' : 'Start'}
+                </Button>
+              )}
+              {task.status === 'IN_PROGRESS' && onSubmit && (
+                <Button size="sm" onClick={() => onSubmit(task.id)} disabled={isSubmitting} className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:from-[#5558E0] hover:to-[#7C3AED] text-white text-xs border-0">
+                  <Send className="h-3.5 w-3.5 mr-1" />{isSubmitting ? 'Submitting...' : 'Submit'}
+                </Button>
+              )}
+              {task.status === 'REASSIGNED' && onSubmit && (
+                <Button size="sm" onClick={() => onSubmit(task.id)} disabled={isSubmitting} className="h-9 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white text-xs border-0">
+                  <RefreshCw className="h-3.5 w-3.5 mr-1" />{isSubmitting ? 'Resubmitting...' : 'Resubmit'}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Star, TrendingUp, Zap, Trophy } from 'lucide-react';
+import { Sparkles, Star, TrendingUp, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { MappedXPData, MappedLevelData, MappedStarsData } from '@/hooks/useEmployeeDashboard';
 
@@ -185,28 +185,6 @@ export function XPProgressSection({ xp, level, stars, isLoading = false }: XPPro
               <span className="text-lg font-bold text-white">{stars?.platinumStars || 0}</span>
               <span className="text-xs text-[#90A1B9]">Platinum</span>
             </motion.div>
-          </div>
-
-          {/* XP Stats */}
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-[#6366F1]/10">
-                <Zap className="h-4 w-4 text-[#6366F1]" />
-              </div>
-              <div>
-                <p className="text-xs text-[#62748E]">Weekly XP</p>
-                <p className="text-sm font-semibold text-white">+{(xp?.weeklyXP || 0).toLocaleString()}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-[#C27AFF]/10">
-                <Trophy className="h-4 w-4 text-[#C27AFF]" />
-              </div>
-              <div>
-                <p className="text-xs text-[#62748E]">Monthly XP</p>
-                <p className="text-sm font-semibold text-white">+{(xp?.monthlyXP || 0).toLocaleString()}</p>
-              </div>
-            </div>
           </div>
         </CardContent>
       </Card>

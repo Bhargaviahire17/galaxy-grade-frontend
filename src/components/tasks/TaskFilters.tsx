@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { CheckSquare, Clock, PlayCircle, CheckCircle2 } from 'lucide-react';
 
 type FilterTab = 'all' | 'pending' | 'in_progress' | 'completed';
 
@@ -15,46 +16,47 @@ interface TaskFiltersProps {
   };
 }
 
+const tabs: { id: FilterTab; label: string; icon: typeof CheckSquare }[] = [
+  { id: 'all', label: 'All', icon: CheckSquare },
+  { id: 'pending', label: 'Pending', icon: Clock },
+  { id: 'in_progress', label: 'In Progress', icon: PlayCircle },
+  { id: 'completed', label: 'Completed', icon: CheckCircle2 },
+];
+
 export function TaskFilters({ activeTab, onChange, counts }: TaskFiltersProps) {
-  const tabs: { id: FilterTab; label: string }[] = [
-    { id: 'all', label: 'All' },
-    { id: 'pending', label: 'Pending' },
-    { id: 'in_progress', label: 'In Progress' },
-    { id: 'completed', label: 'Completed' },
-  ];
-
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      {tabs.map((tab) => {
-        const isActive = activeTab === tab.id;
-        const count = counts?.[tab.id] ?? 0;
+    <div className="rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-2 overflow-x-auto">
+      <div className="flex items-center gap-2 min-w-max">
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          const count = counts?.[tab.id] ?? 0;
+          const Icon = tab.icon;
 
-        return (
-          <button
-            key={tab.id}
-            onClick={() => onChange(tab.id)}
-            className={cn(
-              'px-5 py-2 rounded-lg text-sm font-medium transition-all duration-300',
-              'font-space-grotesk tracking-wide',
-              isActive
-                ? 'bg-[#6366F1] text-white shadow-[0_4px_20px_rgba(99,102,241,0.4)]'
-                : 'bg-[#1E293B]/60 text-[#90A1B9] hover:bg-[#1E293B] hover:text-white border border-[#314158]/50'
-            )}
-          >
-            {tab.label}
-            {count > 0 && (
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onChange(tab.id)}
+              className={cn(
+                'h-11 px-5 rounded-2xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap',
+                isActive
+                  ? 'bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white shadow-lg shadow-[#8B5CF6]/20'
+                  : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
+              )}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="text-sm font-medium">{tab.label}</span>
               <span
                 className={cn(
-                  'ml-2 px-1.5 py-0.5 rounded-full text-xs',
-                  isActive ? 'bg-white/20 text-white' : 'bg-[#0B1120] text-[#90A1B9]'
+                  'min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center text-[11px] font-semibold',
+                  isActive ? 'bg-black/20 text-white' : 'bg-white/10 text-slate-300'
                 )}
               >
                 {count}
               </span>
-            )}
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

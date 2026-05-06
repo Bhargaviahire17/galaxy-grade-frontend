@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
@@ -16,39 +15,26 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { TaskCard } from '@/components/tasks/task-card';
+import { RejectTaskModal } from '@/components/tasks/reject-task-modal';
 import { CreateTaskModal } from '@/components/tasks/create-task-modal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminDashboard } from '@/hooks/useAdminDashboard';
-import { TASK_STATUS_DISPLAY, TASK_PRIORITY_DISPLAY, type TaskStatus, type TaskPriority } from '@/lib/types';
+import { TASK_STATUS_DISPLAY, type TaskStatus, type TaskPriority } from '@/lib/types';
+import { toast } from 'sonner';
 import {
   BarChart3,
   AlertTriangle,
-  Users,
   Globe,
   Search,
   Plus,
   Filter,
   CheckCircle2,
-  XCircle,
   Clock,
   TrendingUp,
   Layers,
-  MoreHorizontal,
-  Trash2,
   RefreshCw
 } from 'lucide-react';
 import type { Task } from '@/lib/types';
-
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.08
-    }
-  }
-};
 
 const itemVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -66,77 +52,79 @@ export function AdminTasks() {
   const { 
     data, 
     loading, 
-    error, 
-    filters,
-    setFilters,
+    error,
+    pendingApprovals,
+    allTasks,
+    overdueTasks,
+    stats,
     approveTask, 
     rejectTask, 
-    createTask,
-    updateTask,
-    deleteTask,
-    bulkAssignTasks,
     refetch 
   } = useAdminDashboard();
   
   const [activeTab, setActiveTab] = useState('overview');
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<TaskStatus | 'all'>('all');
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'all'>('all');
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
+  const [rejectModalOpen, setRejectModalOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
   // Calculate system metrics
   const systemMetrics = useMemo(() => {
-    const { tenantAnalytics, stats } = data;
-    if (!tenantAnalytics || !stats) return null;
-
-    const totalUsers = data.orgTree?.users?.length || 1;
-    const tasksPerUser = Math.round(stats.total / totalUsers);
-
+    if (!stats) return null;
+    const total = stats.total || 1;
     return {
-      tasksPerUser,
-      completionRate: stats.total > 0 ? Math.round((stats.approved / stats.total) * 100) : 0,
+      tasksPerUser: stats.total,
+      completionRate: Math.round((stats.approved / total) * 100),
       systemHealth: stats.overdue > stats.total * 0.1 ? 'warning' : 'healthy',
       activeTasks: stats.inProgress + stats.submitted,
-      totalUsers
     };
-  }, [data]);
+  }, [stats]);
 
-  // Filter tasks based on search
+  // Filter tasks based on search + status + priority
   const filteredTasks = useMemo(() => {
-    if (!searchQuery) return data.allTasks;
-    
-    const query = searchQuery.toLowerCase();
-    return data.allTasks.filter(task => 
-      task.title.toLowerCase().includes(query) ||
-      task.description.toLowerCase().includes(query) ||
-      task.assignedTo?.name?.toLowerCase().includes(query) ||
-      task.assignedBy?.name?.toLowerCase().includes(query)
-    );
-  }, [data.allTasks, searchQuery]);
+    return allTasks.filter(task => {
+      if (statusFilter !== 'all' && task.status !== statusFilter) return false;
+      if (priorityFilter !== 'all' && task.priority !== priorityFilter) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        return (
+          task.title.toLowerCase().includes(q) ||
+          task.description.toLowerCase().includes(q) ||
+          task.assignedTo?.name?.toLowerCase().includes(q) ||
+          task.assignedBy?.name?.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [allTasks, searchQuery, statusFilter, priorityFilter]);
 
-  // Handle bulk selection
-  const toggleTaskSelection = (taskId: string) => {
-    setSelectedTasks(prev => 
-      prev.includes(taskId) 
-        ? prev.filter(id => id !== taskId)
-        : [...prev, taskId]
-    );
-  };
-
-  // Handle bulk delete
-  const handleBulkDelete = async () => {
-    for (const taskId of selectedTasks) {
-      await deleteTask(taskId);
+  // Handle approve
+  const handleApprove = async (taskId: string) => {
+    const result = await approveTask(taskId);
+    if (result.success) {
+      toast.success('Task approved & reward granted ⭐');
+    } else {
+      toast.error(result.error ?? 'Failed to approve task');
     }
-    setSelectedTasks([]);
   };
 
-  // Apply filters
-  const handleStatusFilter = (status: TaskStatus | 'all') => {
-    setFilters({ status: status === 'all' ? undefined : status });
+  // Handle reject (opens modal)
+  const openRejectModal = (task: Task) => {
+    setSelectedTask(task);
+    setRejectModalOpen(true);
   };
 
-  const handlePriorityFilter = (priority: TaskPriority | 'all') => {
-    setFilters({ priority: priority === 'all' ? undefined : priority });
+  const handleReject = async (taskId: string, reason: string) => {
+    const result = await rejectTask(taskId, reason);
+    if (result.success) {
+      toast.error('Task rejected');
+      setRejectModalOpen(false);
+      setSelectedTask(null);
+    } else {
+      toast.error(result.error ?? 'Failed to reject task');
+    }
   };
 
   if (loading) {
@@ -189,7 +177,7 @@ export function AdminTasks() {
             <div>
               <p className="text-[#62748E] text-sm">Total Tasks</p>
               <p className="text-2xl font-bold text-white font-orbitron mt-1">
-                {data.stats?.total?.toLocaleString() ?? 0}
+                {stats?.total?.toLocaleString() ?? 0}
               </p>
             </div>
             <div className="bg-[#6366F1]/20 p-2 rounded-lg">
@@ -197,7 +185,7 @@ export function AdminTasks() {
             </div>
           </div>
           <div className="mt-3 text-sm text-[#90A1B9]">
-            {systemMetrics?.tasksPerUser} per user avg
+            {stats?.submitted ?? 0} awaiting review
           </div>
         </Card>
 
@@ -215,7 +203,7 @@ export function AdminTasks() {
             </div>
           </div>
           <div className="mt-3 text-sm text-[#22C55E]">
-            {data.stats?.approved ?? 0} completed
+            {stats?.approved ?? 0} completed
           </div>
         </Card>
 
@@ -242,11 +230,11 @@ export function AdminTasks() {
             </div>
           </div>
           <div className="mt-3 text-sm text-[#90A1B9]">
-            {data.stats?.overdue ?? 0} overdue tasks
+            {stats?.overdue ?? 0} overdue tasks
           </div>
         </Card>
 
-        {/* Active Users */}
+        {/* Active Tasks */}
         <Card className="bg-[#0B1120]/60 border-[#314158]/50 p-4 backdrop-blur-sm">
           <div className="flex items-start justify-between">
             <div>
@@ -268,128 +256,89 @@ export function AdminTasks() {
       {/* Main Content */}
       <motion.div variants={itemVariants}>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full flex-wrap h-auto bg-[#0B1120]/50 p-1 border border-[#314158]/50">
-            <TabsTrigger 
-              value="overview" 
-              className="data-[state=active]:bg-[#6366F1] data-[state=active]:text-white text-[#62748E]"
-            >
-              <BarChart3 className="h-4 w-4 mr-2" />
-              Analytics
-            </TabsTrigger>
-            <TabsTrigger 
-              value="all-tasks"
-              className="data-[state=active]:bg-[#6366F1] data-[state=active]:text-white text-[#62748E]"
-            >
-              <Layers className="h-4 w-4 mr-2" />
-              All Tasks
-              <Badge className="ml-2 h-5 px-1.5 bg-[#1E293B] text-[#90A1B9]">
-                {data.stats?.total ?? 0}
-              </Badge>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="pending"
-              className="data-[state=active]:bg-[#6366F1] data-[state=active]:text-white text-[#62748E]"
-            >
-              <Clock className="h-4 w-4 mr-2" />
-              Pending
-              <Badge className="ml-2 h-5 px-1.5 bg-[#1E293B] text-[#90A1B9]">
-                {data.pendingApprovals.length}
-              </Badge>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="overdue"
-              className="data-[state=active]:bg-[#6366F1] data-[state=active]:text-white text-[#62748E]"
-            >
-              <AlertTriangle className="h-4 w-4 mr-2" />
-              Overdue
-              {data.overdueTasks.length > 0 && (
-                <Badge variant="destructive" className="ml-2 h-5 px-1.5">
-                  {data.overdueTasks.length}
-                </Badge>
-              )}
-            </TabsTrigger>
-          </TabsList>
+          <div className="rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-2">
+            <TabsList className="flex flex-wrap items-center gap-2 h-auto bg-transparent p-0 border-0 w-full">
+              <TabsTrigger
+                value="overview"
+                className={cn(
+                  'h-11 px-5 rounded-2xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap',
+                  'data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#6366F1] data-[state=active]:to-[#8B5CF6]',
+                  'data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[#8B5CF6]/20',
+                  'text-slate-400 hover:text-white hover:bg-white/[0.04] data-[state=inactive]:bg-transparent'
+                )}
+              >
+                <BarChart3 className="h-4 w-4" />
+                <span className="hidden sm:inline text-sm font-medium">Analytics</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="all-tasks"
+                className={cn(
+                  'h-11 px-5 rounded-2xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap',
+                  'data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#6366F1] data-[state=active]:to-[#8B5CF6]',
+                  'data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[#8B5CF6]/20',
+                  'text-slate-400 hover:text-white hover:bg-white/[0.04] data-[state=inactive]:bg-transparent'
+                )}
+              >
+                <Layers className="h-4 w-4" />
+                <span className="hidden sm:inline text-sm font-medium">All Tasks</span>
+                <span className="min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center text-[11px] font-semibold bg-white/10 text-slate-300">
+                  {stats?.total ?? 0}
+                </span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="pending"
+                className={cn(
+                  'h-11 px-5 rounded-2xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap',
+                  'data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#6366F1] data-[state=active]:to-[#8B5CF6]',
+                  'data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[#8B5CF6]/20',
+                  'text-slate-400 hover:text-white hover:bg-white/[0.04] data-[state=inactive]:bg-transparent'
+                )}
+              >
+                <Clock className="h-4 w-4" />
+                <span className="hidden sm:inline text-sm font-medium">Pending</span>
+                <span className="min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center text-[11px] font-semibold bg-white/10 text-slate-300">
+                  {pendingApprovals.length}
+                </span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="overdue"
+                className={cn(
+                  'h-11 px-5 rounded-2xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap',
+                  'data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#6366F1] data-[state=active]:to-[#8B5CF6]',
+                  'data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[#8B5CF6]/20',
+                  'text-slate-400 hover:text-white hover:bg-white/[0.04] data-[state=inactive]:bg-transparent'
+                )}
+              >
+                <AlertTriangle className="h-4 w-4" />
+                <span className="hidden sm:inline text-sm font-medium">Overdue</span>
+                {overdueTasks.length > 0 && (
+                  <span className="min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center text-[11px] font-semibold bg-red-500/20 text-red-300">
+                    {overdueTasks.length}
+                  </span>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="mt-6 space-y-6">
-            {/* Status Distribution */}
-            {data.tenantAnalytics?.statusDistribution && (
-              <Card className="bg-[#0B1120]/60 border-[#314158]/50 p-6">
-                <h3 className="text-lg font-semibold text-white mb-4 font-orbitron">Status Distribution</h3>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                  {data.tenantAnalytics.statusDistribution.map((item) => {
-                    const display = TASK_STATUS_DISPLAY[item.status as keyof typeof TASK_STATUS_DISPLAY];
-                    return (
-                      <div 
-                        key={item.status} 
-                        className="text-center p-4 rounded-xl bg-[#1E293B]/50 border border-[#314158]/30 hover:border-[#6366F1]/50 transition-colors"
-                      >
-                        <div 
-                          className="text-2xl font-bold font-orbitron"
-                          style={{ color: display?.color || '#fff' }}
-                        >
-                          {item.count}
-                        </div>
-                        <p className="text-sm text-[#62748E] mt-1">{display?.label || item.status}</p>
-                        <p className="text-xs text-[#90A1B9] mt-1">{item.percentage}%</p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </Card>
-            )}
-
-            {/* Priority Distribution */}
-            {data.tenantAnalytics?.priorityDistribution && (
-              <Card className="bg-[#0B1120]/60 border-[#314158]/50 p-6">
-                <h3 className="text-lg font-semibold text-white mb-4 font-orbitron">Priority Distribution</h3>
-                <div className="space-y-4">
-                  {data.tenantAnalytics.priorityDistribution.map((item) => {
-                    const display = TASK_PRIORITY_DISPLAY[item.priority as keyof typeof TASK_PRIORITY_DISPLAY];
-                    const total = data.tenantAnalytics?.priorityDistribution.reduce((sum, p) => sum + p.count, 0) || 1;
-                    const percentage = Math.round((item.count / total) * 100);
-                    
-                    return (
-                      <div key={item.priority} className="flex items-center gap-4">
-                        <div className="w-24 text-sm text-[#90A1B9]">{display?.label || item.priority}</div>
-                        <div className="flex-1 h-8 bg-[#1E293B] rounded-full overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${percentage}%` }}
-                            transition={{ duration: 0.8, ease: 'easeOut' }}
-                            className="h-full rounded-full"
-                            style={{ backgroundColor: display?.color || '#6366F1' }}
-                          />
-                        </div>
-                        <div className="w-20 text-right">
-                          <span className="text-white font-medium">{item.count}</span>
-                          <span className="text-[#62748E] text-sm ml-2">({percentage}%)</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </Card>
-            )}
-
-            {/* Level Distribution */}
-            {data.levelDistribution.length > 0 && (
-              <Card className="bg-[#0B1120]/60 border-[#314158]/50 p-6">
-                <h3 className="text-lg font-semibold text-white mb-4 font-orbitron">Organization Level Distribution</h3>
-                <div className="grid grid-cols-5 md:grid-cols-10 gap-2">
-                  {data.levelDistribution.map((item) => (
-                    <div 
-                      key={item.level}
-                      className="text-center p-3 rounded-lg bg-[#1E293B]/50 border border-[#314158]/30"
-                    >
-                      <div className="text-xl font-bold text-[#6366F1] font-orbitron">{item.level}</div>
-                      <div className="text-xs text-[#62748E] mt-1">{item.count} users</div>
-                      <div className="text-xs text-[#90A1B9]">{item.percentage}%</div>
+            <Card className="bg-[#0B1120]/60 border-[#314158]/50 p-6">
+              <h3 className="text-lg font-semibold text-white mb-4 font-orbitron">Status Distribution</h3>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                {(['ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'APPROVED', 'REJECTED'] as TaskStatus[]).map((status) => {
+                  const display = TASK_STATUS_DISPLAY[status];
+                  const count = allTasks.filter(t => t.status === status).length;
+                  const pct = stats?.total ? Math.round((count / stats.total) * 100) : 0;
+                  return (
+                    <div key={status} className="text-center p-4 rounded-xl bg-[#1E293B]/50 border border-[#314158]/30 hover:border-[#6366F1]/50 transition-colors">
+                      <div className="text-2xl font-bold font-orbitron" style={{ color: display?.color || '#fff' }}>{count}</div>
+                      <p className="text-sm text-[#62748E] mt-1">{display?.label || status}</p>
+                      <p className="text-xs text-[#90A1B9] mt-1">{pct}%</p>
                     </div>
-                  ))}
-                </div>
-              </Card>
-            )}
+                  );
+                })}
+              </div>
+            </Card>
           </TabsContent>
 
           {/* All Tasks Tab */}
@@ -409,8 +358,8 @@ export function AdminTasks() {
                 </div>
 
                 <Select
-                  value={filters.status || 'all'}
-                  onValueChange={(v) => handleStatusFilter(v as TaskStatus | 'all')}
+                  value={statusFilter}
+                  onValueChange={(v) => setStatusFilter(v as TaskStatus | 'all')}
                 >
                   <SelectTrigger className="w-full md:w-[150px] bg-[#0B1120]/50 border-[#314158]/50 text-white">
                     <Filter className="h-4 w-4 mr-2 text-[#62748E]" />
@@ -427,8 +376,8 @@ export function AdminTasks() {
                 </Select>
 
                 <Select
-                  value={filters.priority || 'all'}
-                  onValueChange={(v) => handlePriorityFilter(v as TaskPriority | 'all')}
+                  value={priorityFilter}
+                  onValueChange={(v) => setPriorityFilter(v as TaskPriority | 'all')}
                 >
                   <SelectTrigger className="w-full md:w-[150px] bg-[#0B1120]/50 border-[#314158]/50 text-white">
                     <AlertTriangle className="h-4 w-4 mr-2 text-[#62748E]" />
@@ -441,17 +390,6 @@ export function AdminTasks() {
                     <SelectItem value="HIGH">High</SelectItem>
                   </SelectContent>
                 </Select>
-
-                {selectedTasks.length > 0 && (
-                  <Button 
-                    variant="destructive" 
-                    onClick={handleBulkDelete}
-                    className="bg-red-600 hover:bg-red-700"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete ({selectedTasks.length})
-                  </Button>
-                )}
               </div>
             </Card>
 
@@ -466,22 +404,13 @@ export function AdminTasks() {
                   </div>
                 ) : (
                   filteredTasks.map((task) => (
-                    <div key={task.id} className="flex items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={selectedTasks.includes(task.id)}
-                        onChange={() => toggleTaskSelection(task.id)}
-                        className="mt-4 w-4 h-4 rounded border-[#314158] bg-[#0B1120] text-[#6366F1] focus:ring-[#6366F1]"
-                      />
-                      <div className="flex-1">
-                        <TaskCard 
-                          task={task}
-                          showActions={task.status === 'SUBMITTED'}
-                          onApprove={() => approveTask(task.id)}
-                          onReject={() => rejectTask(task.id, 'Rejected by admin')}
-                        />
-                      </div>
-                    </div>
+                    <TaskCard 
+                      key={task.id}
+                      task={task}
+                      showActions={task.status === 'SUBMITTED' || task.status === 'PENDING_APPROVAL'}
+                      onApprove={() => handleApprove(task.id)}
+                      onReject={() => openRejectModal(task)}
+                    />
                   ))
                 )}
               </div>
@@ -494,11 +423,11 @@ export function AdminTasks() {
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-white font-orbitron">Pending Approvals</h3>
                 <Badge className="bg-[#6366F1]">
-                  {data.pendingApprovals.length} awaiting review
+                  {pendingApprovals.length} awaiting review
                 </Badge>
               </div>
               
-              {data.pendingApprovals.length === 0 ? (
+              {pendingApprovals.length === 0 ? (
                 <div className="text-center py-8">
                   <CheckCircle2 className="h-12 w-12 text-[#22C55E] mx-auto mb-4" />
                   <p className="text-white font-medium">No pending approvals</p>
@@ -506,13 +435,13 @@ export function AdminTasks() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {data.pendingApprovals.map((task) => (
+                  {pendingApprovals.map((task) => (
                     <TaskCard 
                       key={task.id} 
                       task={task}
                       showActions
-                      onApprove={() => approveTask(task.id)}
-                      onReject={() => rejectTask(task.id, 'Rejected by admin')}
+                      onApprove={() => handleApprove(task.id)}
+                      onReject={() => openRejectModal(task)}
                     />
                   ))}
                 </div>
@@ -526,11 +455,11 @@ export function AdminTasks() {
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-white font-orbitron">Overdue Tasks</h3>
                 <Badge variant="destructive">
-                  {data.overdueTasks.length} tasks past deadline
+                  {overdueTasks.length} tasks past deadline
                 </Badge>
               </div>
               
-              {data.overdueTasks.length === 0 ? (
+              {overdueTasks.length === 0 ? (
                 <div className="text-center py-8">
                   <CheckCircle2 className="h-12 w-12 text-[#22C55E] mx-auto mb-4" />
                   <p className="text-white font-medium">No overdue tasks</p>
@@ -538,13 +467,13 @@ export function AdminTasks() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {data.overdueTasks.map((task) => (
+                  {overdueTasks.map((task) => (
                     <TaskCard 
                       key={task.id} 
                       task={task}
-                      showActions={task.status === 'SUBMITTED'}
-                      onApprove={() => approveTask(task.id)}
-                      onReject={() => rejectTask(task.id, 'Rejected by admin')}
+                      showActions={task.status === 'SUBMITTED' || task.status === 'PENDING_APPROVAL'}
+                      onApprove={() => handleApprove(task.id)}
+                      onReject={() => openRejectModal(task)}
                     />
                   ))}
                 </div>
@@ -562,6 +491,13 @@ export function AdminTasks() {
           setCreateModalOpen(false);
           refetch();
         }}
+      />
+
+      <RejectTaskModal
+        open={rejectModalOpen}
+        onOpenChange={setRejectModalOpen}
+        task={selectedTask}
+        onReject={handleReject}
       />
     </div>
   );

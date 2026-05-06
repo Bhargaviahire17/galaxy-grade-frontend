@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import { useConfig } from '@/stores/config.store';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -222,20 +221,39 @@ export function StarLimitsSection({ limits, isLoading, readOnly = false }: StarL
                             </Badge>
                           )}
                         </div>
-                        <Input
-                          type="number"
-                          min={0}
-                          value={currentValue}
-                          disabled={readOnly}
-                          readOnly={readOnly}
-                          onChange={(e) => handleChange(role.key, starType.key, e.target.value)}
-                          className={cn(
-                            'bg-[#0B1120]/50 border-[#314158]/50 text-white text-lg font-semibold',
-                            'focus:border-indigo-500/50 focus:ring-indigo-500/20',
-                            isChanged && 'border-amber-500/30',
-                            readOnly && 'opacity-60 cursor-not-allowed'
+                        <div className={cn(
+                          'flex items-center bg-[#0B1120]/50 border border-[#314158]/50 rounded-lg px-3 py-2 w-full',
+                          isChanged && 'border-amber-500/30',
+                          readOnly && 'opacity-60'
+                        )}>
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              onClick={() => handleChange(role.key, starType.key, String(Math.max(0, currentValue - 1)))}
+                              className="text-white/60 hover:text-white px-2 text-lg leading-none"
+                            >
+                              -
+                            </button>
                           )}
-                        />
+                          <input
+                            type="number"
+                            min={0}
+                            value={currentValue}
+                            disabled={readOnly}
+                            readOnly={readOnly}
+                            onChange={(e) => handleChange(role.key, starType.key, e.target.value)}
+                            className="w-full bg-transparent text-center outline-none text-white text-lg font-semibold [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none cursor-default"
+                          />
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              onClick={() => handleChange(role.key, starType.key, String(currentValue + 1))}
+                              className="text-white/60 hover:text-white px-2 text-lg leading-none"
+                            >
+                              +
+                            </button>
+                          )}
+                        </div>
                         <p className="text-xs text-[#90A1B9] mt-2">
                           stars per quarter
                         </p>

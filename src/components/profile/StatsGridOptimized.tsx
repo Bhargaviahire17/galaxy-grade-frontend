@@ -11,26 +11,26 @@ interface StatsGridOptimizedProps {
   className?: string;
 }
 
-interface StatCardProps {
-  icon: typeof Star;
-  iconColor: string;
+interface StarCardProps {
   value: number;
   label: string;
+  color: string;
+  glowColor: string;
   isLoading?: boolean;
 }
 
-function StatCard({ icon: Icon, iconColor, value, label, isLoading }: StatCardProps) {
+function StarCard({ value, label, color, glowColor, isLoading }: StarCardProps) {
   return (
     <div
       className={cn(
         'relative rounded-2xl p-5 transition-all duration-300',
-        'bg-[#0B1120]/80 backdrop-blur-xl border border-[#314158]/50',
-        'hover:border-[#6366F1]/30'
+        'bg-[#0B1120]/80 backdrop-blur-xl border',
+        glowColor
       )}
     >
       <div className="flex items-center gap-3">
-        <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center', iconColor)}>
-          <Icon className="h-5 w-5" />
+        <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center', color)}>
+          <Star className="h-5 w-5 fill-current" />
         </div>
         <div>
           {isLoading ? (
@@ -46,44 +46,51 @@ function StatCard({ icon: Icon, iconColor, value, label, isLoading }: StatCardPr
 }
 
 export function StatsGridOptimized({ stats, isLoading, className }: StatsGridOptimizedProps) {
-  // Get data from unified stats - NO hardcoded values
   const stars = stats?.stars;
-  
+
   const platinumStars = stars?.platinumStars ?? 0;
   const goldStars = stars?.goldStars ?? 0;
   const silverStars = stars?.silverStars ?? 0;
   const totalStars = stars?.totalStars ?? (platinumStars + goldStars + silverStars);
 
   return (
-    <div className={cn('grid grid-cols-2 lg:grid-cols-4 gap-4', className)}>
-      <StatCard
-        icon={Star}
-        iconColor="bg-[#E5E4E2]/10 text-[#E5E4E2]"
-        value={platinumStars}
-        label="Platinum Stars"
-        isLoading={isLoading}
-      />
-      <StatCard
-        icon={Star}
-        iconColor="bg-[#FFD700]/10 text-[#FFD700]"
-        value={goldStars}
-        label="Gold Stars"
-        isLoading={isLoading}
-      />
-      <StatCard
-        icon={Star}
-        iconColor="bg-[#C0C0C0]/10 text-[#C0C0C0]"
-        value={silverStars}
-        label="Silver Stars"
-        isLoading={isLoading}
-      />
-      <StatCard
-        icon={Star}
-        iconColor="bg-[#6366F1]/10 text-[#6366F1]"
-        value={totalStars}
-        label="Total Stars"
-        isLoading={isLoading}
-      />
+    <div className={cn('space-y-4', className)}>
+      {/* Section Title */}
+      <div className="flex items-center gap-2">
+        <Star className="h-5 w-5 text-[#FFD700] fill-[#FFD700]" />
+        <h2 className="text-lg font-bold text-white font-orbitron">Reward Stars</h2>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StarCard
+          value={goldStars}
+          label="Gold Stars"
+          color="bg-[#FFD700]/10 text-[#FFD700]"
+          glowColor="border-[#FFD700]/20 hover:border-[#FFD700]/40"
+          isLoading={isLoading}
+        />
+        <StarCard
+          value={silverStars}
+          label="Silver Stars"
+          color="bg-[#C0C0C0]/10 text-[#C0C0C0]"
+          glowColor="border-[#C0C0C0]/20 hover:border-[#C0C0C0]/40"
+          isLoading={isLoading}
+        />
+        <StarCard
+          value={platinumStars}
+          label="Platinum Stars"
+          color="bg-[#E5E4E2]/10 text-[#E5E4E2]"
+          glowColor="border-[#E5E4E2]/20 hover:border-[#E5E4E2]/40"
+          isLoading={isLoading}
+        />
+        <StarCard
+          value={totalStars}
+          label="Total Stars"
+          color="bg-[#6366F1]/10 text-[#6366F1]"
+          glowColor="border-[#6366F1]/20 hover:border-[#6366F1]/40"
+          isLoading={isLoading}
+        />
+      </div>
     </div>
   );
 }

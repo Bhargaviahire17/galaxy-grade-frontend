@@ -136,7 +136,10 @@ export const employeeDashboardService = {
     try {
       const params = status ? { status } : undefined;
       const response = await api.get('/tasks/my-tasks', { params });
-      return { data: unwrapResponse<Task[]>(response.data), error: null };
+      // ResponseInterceptor: { success, data: { data: Task[], total, page, totalPages } }
+      const envelope = unwrapResponse<any>(response.data); // peels interceptor → { data: Task[], ... }
+      const tasks = Array.isArray(envelope) ? envelope : (envelope?.data ?? envelope);
+      return { data: Array.isArray(tasks) ? tasks : [], error: null };
     } catch (error: any) {
       const message = error.response?.data?.data?.message || error.response?.data?.message || error.message;
       return { data: null, error: message };

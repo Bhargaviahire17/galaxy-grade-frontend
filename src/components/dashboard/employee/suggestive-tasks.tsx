@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { mutate as globalMutate } from 'swr';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -59,6 +58,11 @@ export function SuggestiveTasks({ onTaskSubmitted }: SuggestiveTasksProps) {
 
     if (result.data) {
       setShowSuccess(true);
+      // Invalidate all task-related SWR caches so Quest Log updates immediately
+      await globalMutate((key: unknown) => {
+        if (typeof key !== 'string') return false;
+        return key.startsWith('my-tasks') || key.startsWith('tasks');
+      });
       setTimeout(() => {
         setShowSuccess(false);
         setIsOpen(false);
@@ -69,32 +73,23 @@ export function SuggestiveTasks({ onTaskSubmitted }: SuggestiveTasksProps) {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.8 }}
-    >
-      <Card className="rounded-2xl border border-white/10 bg-linear-to-br from-[#6366F1]/5 to-transparent backdrop-blur-lg overflow-hidden">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg font-semibold text-white flex items-center gap-2">
-              <Lightbulb className="h-5 w-5 text-[#F59E0B]" />
-              Suggest a Task
-            </CardTitle>
+    <div className="rounded-3xl border border-white/10 bg-gradient-to-r from-[#6366F1]/5 to-transparent py-5 px-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/20 flex items-center justify-center shrink-0">
+            <Lightbulb className="h-5 w-5 text-[#F59E0B]" />
           </div>
-          <p className="text-sm text-[#90A1B9]">
-            Propose a self-initiated task for manager approval
-          </p>
-        </CardHeader>
-
-        <CardContent>
-          <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger asChild>
-              <Button className="w-full bg-[#6366F1] hover:bg-[#5558E6] text-white">
-                <Plus className="h-4 w-4 mr-2" />
-                Submit Task Idea
-              </Button>
-            </DialogTrigger>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white">Suggest a Task</p>
+            <p className="text-xs text-slate-400">Claim a reward for work you've already completed</p>
+          </div>
+        </div>
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+          <DialogTrigger asChild>
+            <button className="shrink-0 inline-flex items-center gap-2 h-9 px-4 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-[#7C5CFF] to-[#5B3DF5] hover:from-[#6B4EFF] hover:to-[#4C2EF0] transition-all duration-200 shadow-md shadow-[#7C5CFF]/20 active:scale-[0.97]">
+              <Plus className="h-4 w-4" />Submit Idea
+            </button>
+          </DialogTrigger>
 
             <DialogContent className="bg-[#0B1120] border border-white/10 text-white max-w-lg p-0">
               <div className="p-6 space-y-5">
@@ -104,7 +99,7 @@ export function SuggestiveTasks({ onTaskSubmitted }: SuggestiveTasksProps) {
                     Suggest a Task
                   </DialogTitle>
                   <DialogDescription className="text-[#90A1B9]">
-                    Propose a task you'd like to work on. Your manager will review and approve it.
+                    Describe work you've already completed. Your manager will review and grant your reward.
                   </DialogDescription>
                 </DialogHeader>
 
@@ -121,7 +116,7 @@ export function SuggestiveTasks({ onTaskSubmitted }: SuggestiveTasksProps) {
                       Proposal Submitted!
                     </h3>
                     <p className="text-sm text-[#90A1B9] text-center">
-                      Your task proposal has been sent to your manager for approval.
+                      Your reward claim has been submitted. Your manager will review and grant your XP.
                     </p>
                   </motion.div>
                 ) : (
@@ -173,19 +168,18 @@ export function SuggestiveTasks({ onTaskSubmitted }: SuggestiveTasksProps) {
                     </div>
 
                     <div className="flex justify-end gap-3 pt-4">
-                      <Button
+                      <button
                         type="button"
-                        variant="outline"
                         onClick={() => setIsOpen(false)}
-                        className="border-white/10 text-[#90A1B9] hover:bg-white/5"
+                        className="inline-flex items-center gap-2 h-10 px-4 rounded-lg text-sm font-medium text-[#90A1B9] border border-white/10 hover:bg-white/5 transition-all duration-200"
                       >
-                        <X className="h-4 w-4 mr-2" />
+                        <X className="h-4 w-4" />
                         Cancel
-                      </Button>
-                      <Button
+                      </button>
+                      <button
                         type="submit"
                         disabled={isSubmitting || !formData.title || !formData.description}
-                        className="bg-[#6366F1] hover:bg-[#5558E6] text-white"
+                        className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-medium tracking-wide text-white bg-gradient-to-r from-[#7C5CFF] to-[#5B3DF5] hover:from-[#6B4EFF] hover:to-[#4C2EF0] transition-all duration-200 shadow-md shadow-[#7C5CFF]/20 hover:shadow-[#7C5CFF]/30 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isSubmitting ? (
                           <motion.div
@@ -196,16 +190,15 @@ export function SuggestiveTasks({ onTaskSubmitted }: SuggestiveTasksProps) {
                         ) : (
                           'Submit Proposal'
                         )}
-                      </Button>
+                      </button>
                     </div>
                   </form>
                 )}
               </div>
             </DialogContent>
           </Dialog>
-        </CardContent>
-      </Card>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 

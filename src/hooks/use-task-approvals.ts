@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuthStore } from '@/stores/auth.store';
-import { taskService, type TaskStatsDto, type PaginatedTasksResponse, type TaskFilterDto } from '@/services/task.service';
+import { taskService, type TaskStatsDto, type PaginatedTasksResponse, type TaskFilterDto, type TaskRewardDto } from '@/services/task.service';
 import type { Task, UserRole } from '@/lib/types';
+import { cacheInvalidation } from '@/lib/cache-invalidation';
 
 export interface TaskApprovalsData {
   pendingTasks: Task[];
@@ -22,7 +23,7 @@ export interface UseTaskApprovalsReturn {
   loading: boolean;
   error: string | null;
   refetch: () => void;
-  approveTask: (taskId: string, feedback?: string) => Promise<{ success: boolean; error?: string }>;
+  approveTask: (taskId: string, reward: TaskRewardDto) => Promise<{ success: boolean; error?: string }>;
   rejectTask: (taskId: string, reason: string) => Promise<{ success: boolean; error?: string }>;
   setPage: (page: number) => void;
 }
@@ -64,20 +65,20 @@ export function useTaskApprovals(options: UseTaskApprovalsOptions): UseTaskAppro
       let pendingRes, approvedRes, rejectedRes, statsRes;
       
       if (role === 'LEAD') {
-        // Lead gets pending approvals from their team
-        pendingRes = await taskService.lead.getPendingApprovals({ ...filters, status: 'SUBMITTED' });
+        // Lead gets pending approvals from their team (SUBMITTED + PENDING_APPROVAL)
+        pendingRes = await taskService.lead.getPendingApprovals({ page, limit });
         approvedRes = await taskService.lead.getTeamTasks({ ...filters, status: 'APPROVED' });
         rejectedRes = await taskService.lead.getTeamTasks({ ...filters, status: 'REJECTED' });
-        statsRes = await taskService.employee.getMyTaskStats(); // Reuse stats endpoint
+        statsRes = await taskService.employee.getMyTaskStats();
       } else if (role === 'HEAD') {
-        // Head gets org-wide approvals
-        pendingRes = await taskService.head.getPendingApprovals({ ...filters, status: 'SUBMITTED' });
+        // Head gets org-wide approvals (SUBMITTED + PENDING_APPROVAL)
+        pendingRes = await taskService.head.getPendingApprovals({ page, limit });
         approvedRes = await taskService.head.getOrgTasks({ ...filters, status: 'APPROVED' });
         rejectedRes = await taskService.head.getOrgTasks({ ...filters, status: 'REJECTED' });
-        statsRes = { data: null, error: null }; // Stats not available for HEAD directly
+        statsRes = { data: null, error: null };
       } else if (role === 'ADMIN') {
-        // Admin gets tenant-wide approvals
-        pendingRes = await taskService.admin.getPendingApprovals({ ...filters, status: 'SUBMITTED' });
+        // Admin gets tenant-wide approvals (SUBMITTED + PENDING_APPROVAL)
+        pendingRes = await taskService.admin.getPendingApprovals({ page, limit });
         approvedRes = await taskService.admin.getAllTasks({ ...filters, status: 'APPROVED' });
         rejectedRes = await taskService.admin.getAllTasks({ ...filters, status: 'REJECTED' });
         statsRes = await taskService.employee.getMyTaskStats();
@@ -136,46 +137,30 @@ export function useTaskApprovals(options: UseTaskApprovalsOptions): UseTaskAppro
     setPage(newPage);
   }, []);
 
-  const approveTask = useCallback(async (taskId: string, feedback?: string): Promise<{ success: boolean; error?: string }> => {
+  const approveTask = useCallback(async (taskId: string, reward: TaskRewardDto): Promise<{ success: boolean; error?: string }> => {
     let response;
+    if (role === 'LEAD') response = await taskService.lead.approveTask(taskId, reward);
+    else if (role === 'HEAD') response = await taskService.head.approveTask(taskId, reward);
+    else response = await taskService.admin.approveTask(taskId, reward);
+
+    if (response.error) return { success: false, error: response.error };
     
-    if (role === 'LEAD') {
-      response = await taskService.lead.approveTask(taskId, { feedback });
-    } else if (role === 'HEAD') {
-      response = await taskService.head.approveTask(taskId, feedback);
-    } else if (role === 'ADMIN') {
-      response = await taskService.admin.approveTask(taskId, feedback);
-    } else {
-      return { success: false, error: 'Invalid role for approvals' };
-    }
-
-    if (response.error) {
-      return { success: false, error: response.error };
-    }
-
-    // Refresh data after approval
-    refetch();
+    // CRITICAL: Comprehensive cache invalidation after task approval
+    // This ensures star counts, XP, and levels are updated immediately across all components
+    refetch(); // Refresh task approvals list
+    await cacheInvalidation.afterTaskApproval();
+    
     return { success: true };
   }, [role, refetch]);
 
   const rejectTask = useCallback(async (taskId: string, reason: string): Promise<{ success: boolean; error?: string }> => {
+    // All rejections go through the unified PATCH /tasks/:id/reject endpoint
     let response;
-    
-    if (role === 'LEAD') {
-      response = await taskService.lead.rejectTask(taskId, reason);
-    } else if (role === 'HEAD') {
-      response = await taskService.head.rejectTask(taskId, reason);
-    } else if (role === 'ADMIN') {
-      response = await taskService.admin.rejectTask(taskId, reason);
-    } else {
-      return { success: false, error: 'Invalid role for rejections' };
-    }
+    if (role === 'LEAD') response = await taskService.lead.rejectTask(taskId, reason);
+    else if (role === 'HEAD') response = await taskService.head.rejectTask(taskId, reason);
+    else response = await taskService.admin.rejectTask(taskId, reason);
 
-    if (response.error) {
-      return { success: false, error: response.error };
-    }
-
-    // Refresh data after rejection
+    if (response.error) return { success: false, error: response.error };
     refetch();
     return { success: true };
   }, [role, refetch]);

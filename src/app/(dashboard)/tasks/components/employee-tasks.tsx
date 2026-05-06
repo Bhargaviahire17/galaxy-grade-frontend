@@ -3,31 +3,40 @@
 import { useState } from 'react';
 import { mutate as globalMutate } from 'swr';
 import { cn } from '@/lib/utils';
-import { Card } from '@/components/ui/card';
 import { TaskCard } from '@/components/tasks/task-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Rocket, CheckSquare, Clock, PlayCircle, CheckCircle2, XCircle, Zap, Search } from 'lucide-react';
+import { Rocket, CheckSquare, Clock, PlayCircle, CheckCircle2, XCircle, Search, Hourglass } from 'lucide-react';
 import { useMyTasks } from '@/hooks/use-tasks';
 import { useTaskSocket } from '@/hooks/use-task-socket';
 import { employeeTaskApi } from '@/services/task.service';
+import { SuggestiveTasks } from '@/components/dashboard/employee/suggestive-tasks';
 import { toast } from 'sonner';
 import type { TaskStatus } from '@/lib/types';
 
 const statusTabs = [
   { value: 'all', label: 'All', icon: CheckSquare },
-  { value: 'ASSIGNED', label: 'Pending', icon: Clock },
+  { value: 'PENDING_APPROVAL', label: 'Pending Approval', icon: Hourglass },
+  { value: 'ASSIGNED', label: 'Assigned', icon: Clock },
   { value: 'IN_PROGRESS', label: 'In Progress', icon: PlayCircle },
+  { value: 'REASSIGNED', label: 'Needs Revision', icon: XCircle },
   { value: 'SUBMITTED', label: 'Submitted', icon: CheckCircle2 },
   { value: 'APPROVED', label: 'Approved', icon: CheckCircle2 },
   { value: 'REJECTED', label: 'Rejected', icon: XCircle },
 ] as const;
 
 export function EmployeeTasks() {
-  const { tasks, isLoading, refresh } = useMyTasks();
-  useTaskSocket(); // real-time updates
+  const { tasks, isLoading, error, refresh } = useMyTasks();
+  useTaskSocket();
+
+  const handleTaskSubmitted = async () => {
+    await globalMutate((key: unknown) => {
+      if (typeof key !== 'string') return false;
+      return key.startsWith('my-tasks') || key.startsWith('tasks');
+    });
+    await refresh();
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -53,13 +62,12 @@ export function EmployeeTasks() {
 
   const handleSubmit = async (taskId: string) => {
     setActionTaskId(taskId);
-    const result = await employeeTaskApi.submitTask(taskId, 'Task completed and submitted for review');
+    const result = await employeeTaskApi.submitTask(taskId);
     if (result.error) {
       toast.error(result.error);
     } else {
       toast.success('Task submitted for review!');
       await refresh();
-      // Invalidate related caches for real-time updates
       await globalMutate('dashboard');
       await globalMutate('profile');
       await globalMutate((key: unknown) => {
@@ -70,11 +78,7 @@ export function EmployeeTasks() {
     setActionTaskId(null);
   };
 
-  const totalXPEarned = tasks
-    .filter((t) => t.status === 'APPROVED')
-    .reduce((sum, t) => sum + (t.xpReward || 0), 0);
-  const inProgressCount = tasks.filter((t) => t.status === 'IN_PROGRESS').length;
-  const pendingApproval = tasks.filter((t) => t.status === 'SUBMITTED').length;
+  const reassignedCount = tasks.filter((t) => t.status === 'REASSIGNED').length;
 
   if (isLoading) {
     return (
@@ -86,44 +90,20 @@ export function EmployeeTasks() {
     );
   }
 
-  return (
-    <div className="space-y-6">
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-[#0B1120]/60 border-[#314158]/50 p-4">
-          <div className="flex items-center gap-3">
-            <div className="bg-[#6366F1]/20 p-2 rounded-lg">
-              <Zap className="h-5 w-5 text-[#6366F1]" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-white">{totalXPEarned}</p>
-              <p className="text-xs text-[#90A1B9]">XP Earned</p>
-            </div>
-          </div>
-        </Card>
-        <Card className="bg-[#0B1120]/60 border-[#314158]/50 p-4">
-          <div className="flex items-center gap-3">
-            <div className="bg-[#3B82F6]/20 p-2 rounded-lg">
-              <PlayCircle className="h-5 w-5 text-[#3B82F6]" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-white">{inProgressCount}</p>
-              <p className="text-xs text-[#90A1B9]">In Progress</p>
-            </div>
-          </div>
-        </Card>
-        <Card className="bg-[#0B1120]/60 border-[#314158]/50 p-4">
-          <div className="flex items-center gap-3">
-            <div className="bg-[#F59E0B]/20 p-2 rounded-lg">
-              <Clock className="h-5 w-5 text-[#F59E0B]" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-white">{pendingApproval}</p>
-              <p className="text-xs text-[#90A1B9]">Pending Approval</p>
-            </div>
-          </div>
-        </Card>
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <p className="text-red-400 font-medium">Failed to load tasks</p>
+        <p className="text-sm text-[#90A1B9] mt-1">{error}</p>
+        <button onClick={() => refresh()} className="mt-4 text-sm text-[#6366F1] hover:underline">Retry</button>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3 w-full max-w-full overflow-x-hidden">
+      {/* Suggest a Task */}
+      <SuggestiveTasks onTaskSubmitted={handleTaskSubmitted} />
 
       {/* Search */}
       <div className="relative">
@@ -133,48 +113,53 @@ export function EmployeeTasks() {
           placeholder="Search your quests..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-9 bg-[#0B1120]/50 border-[#314158]/50 text-white placeholder:text-[#62748E]"
+          className="pl-9 h-9 bg-white/[0.02] border-white/10 text-white placeholder:text-[#62748E] text-sm"
         />
       </div>
 
-      {/* Status Tabs */}
+      {/* Filter Pills */}
       <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-        <TabsList className="w-full flex-wrap h-auto bg-[#0B1120]/50 p-1 border border-[#314158]/50">
-          {statusTabs.map((tab) => {
-            const Icon = tab.icon;
-            const count = tasks.filter((t) =>
-              tab.value === 'all' ? true : t.status === (tab.value as TaskStatus)
-            ).length;
-            return (
-              <TabsTrigger
-                key={tab.value}
-                value={tab.value}
-                className={cn(
-                  'flex-1 min-w-20 data-[state=active]:bg-[#6366F1] data-[state=active]:text-white text-[#62748E]'
-                )}
-              >
-                <Icon className="h-4 w-4 mr-1.5" />
-                <span className="hidden sm:inline">{tab.label}</span>
-                <Badge
-                  variant="secondary"
+        <div className="w-full">
+          <TabsList className="flex flex-wrap items-center gap-2 h-auto bg-transparent p-0 border-0 w-full">
+            {statusTabs.map((tab) => {
+              const Icon = tab.icon;
+              const count = tasks.filter((t) =>
+                tab.value === 'all' ? true : t.status === (tab.value as TaskStatus)
+              ).length;
+              const isActive = statusFilter === tab.value;
+              return (
+                <TabsTrigger
+                  key={tab.value}
+                  value={tab.value}
                   className={cn(
-                    'ml-1.5 h-5 px-1.5 text-xs',
-                    statusFilter === tab.value ? 'bg-white/20 text-white' : 'bg-[#1E293B] text-[#90A1B9]'
+                    'h-9 px-4 rounded-xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap text-sm font-medium',
+                    'data-[state=active]:bg-[#8B5CF6] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[#8B5CF6]/20',
+                    'data-[state=inactive]:bg-white/[0.03] data-[state=inactive]:text-slate-400',
+                    'hover:bg-white/[0.06] hover:text-white data-[state=active]:hover:bg-[#8B5CF6]'
                   )}
                 >
-                  {count}
-                </Badge>
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">{tab.label}</span>
+                  <span
+                    className={cn(
+                      'min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[10px] font-semibold',
+                      isActive ? 'bg-black/20 text-white' : 'bg-white/10 text-slate-300'
+                    )}
+                  >
+                    {count}
+                  </span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </div>
 
-        <TabsContent value={statusFilter} className="mt-6 space-y-4">
+        <TabsContent value={statusFilter} className="mt-3 space-y-3">
           {filteredTasks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Rocket className="h-12 w-12 text-[#62748E]/50 mb-4" />
-              <p className="text-white font-medium">No quests found</p>
-              <p className="text-sm text-[#90A1B9]">New tasks will appear here when assigned</p>
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <Rocket className="h-10 w-10 text-[#62748E]/50 mb-3" />
+              <p className="text-white font-medium text-sm">No quests found</p>
+              <p className="text-xs text-[#90A1B9]">New tasks will appear here when assigned</p>
             </div>
           ) : (
             filteredTasks.map((task) => (
@@ -182,8 +167,13 @@ export function EmployeeTasks() {
                 key={task.id}
                 task={task}
                 showAssignee={false}
-                showActions={task.status === 'ASSIGNED' || task.status === 'IN_PROGRESS'}
-                onSubmit={task.status === 'ASSIGNED' ? handleStart : task.status === 'IN_PROGRESS' ? handleSubmit : undefined}
+                showActions={['ASSIGNED', 'IN_PROGRESS', 'REASSIGNED'].includes(task.status)}
+                onSubmit={
+                  task.status === 'ASSIGNED' ? handleStart
+                  : task.status === 'IN_PROGRESS' ? handleSubmit
+                  : task.status === 'REASSIGNED' ? handleSubmit
+                  : undefined
+                }
                 isSubmitting={actionTaskId === task.id}
               />
             ))

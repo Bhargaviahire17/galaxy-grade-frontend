@@ -42,13 +42,24 @@ export function StarsByCategory({ categories, isLoading }: StarsByCategoryProps)
     );
   }
 
-  const displayCategories = categories || [
-    { name: 'Project Delivery', stars: 18, maxStars: 25, color: '#6366F1' },
-    { name: 'Upskilling', stars: 15, maxStars: 20, color: '#8B5CF6' },
-    { name: 'Client Interviews', stars: 8, maxStars: 15, color: '#06B6D4' },
-    { name: 'Team Activities', stars: 6, maxStars: 12, color: '#EC4899' },
-    { name: 'Innovation', stars: 3, maxStars: 10, color: '#F59E0B' },
-  ];
+  if (!categories || categories.length === 0) {
+    return (
+      <Card className="h-100">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg font-orbitron flex items-center gap-2">
+            <Award className="h-5 w-5 text-[#F59E0B]" />
+            Stars by Category
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col items-center justify-center h-48 text-center gap-2">
+          <Award className="h-8 w-8 text-[#314158]" />
+          <p className="text-sm text-[#62748E]">No star data yet — start by assigning stars 🚀</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const total = categories.reduce((s, c) => s + c.stars, 0);
 
   return (
     <Card className="h-100">
@@ -60,16 +71,17 @@ export function StarsByCategory({ categories, isLoading }: StarsByCategoryProps)
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {displayCategories.map((category) => {
+          {categories.map((category) => {
             const colors = categoryColors[category.name] || { bar: 'bg-[#6366F1]', text: 'text-[#6366F1]' };
-            const percentage = (category.stars / category.maxStars) * 100;
-            
+            const percentage = category.maxStars > 0 ? Math.round((category.stars / category.maxStars) * 100) : 0;
+            const pctOfTotal = total > 0 ? Math.round((category.stars / total) * 100) : 0;
+
             return (
               <div key={category.name} className="space-y-1.5">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-[#90A1B9] font-space-grotesk">{category.name}</span>
                   <span className={cn('font-semibold font-orbitron', colors.text)}>
-                    {category.stars} stars
+                    {category.stars} stars ({pctOfTotal}%)
                   </span>
                 </div>
                 <div className="h-2 w-full bg-[#1E293B] rounded-full overflow-hidden">

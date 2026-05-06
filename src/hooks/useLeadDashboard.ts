@@ -8,11 +8,10 @@ import type { Task } from '@/lib/types';
 import { useMemo } from 'react';
 
 export interface LeadTeamAnalytics {
-  activeTasks: number;
-  pendingApprovals: number;
-  teamXp: number;
-  avgStars: number;
-  completedTasks: number;
+  activeTasks: number;      // ASSIGNED + IN_PROGRESS
+  pendingApprovals: number; // SUBMITTED
+  teamXp: number;          // SUM of all team members' XP
+  completedTasks: number;  // APPROVED tasks count
   teamMembers: number;
 }
 
@@ -53,11 +52,15 @@ export function useLeadAnalytics() {
   [tasksRes]);
 
   const analytics: LeadTeamAnalytics = useMemo(() => ({
-    activeTasks: teamTasks.filter(t => t.status === 'IN_PROGRESS').length,
+    // Active Tasks = ASSIGNED + IN_PROGRESS (tasks currently being worked on)
+    activeTasks: teamTasks.filter(t => t.status === 'IN_PROGRESS' || t.status === 'ASSIGNED').length,
+    // Pending Reviews = SUBMITTED (tasks waiting for approval)
     pendingApprovals: teamTasks.filter(t => t.status === 'SUBMITTED').length,
+    // Team XP = sum of all team members' XP
     teamXp: stats?.summary?.totalXP ?? 0,
-    avgStars: Math.round(stats?.summary?.averageStars ?? 0),
-    completedTasks: stats?.summary?.completedTasks ?? 0,
+    // Completed Tasks = approved tasks count
+    completedTasks: teamTasks.filter(t => t.status === 'APPROVED').length,
+    // Total team members
     teamMembers: stats?.totalMembers ?? 0,
   }), [teamTasks, stats]);
 
@@ -119,10 +122,22 @@ export function usePendingApprovals() {
   const rejectTask = async (id: string, reason: string) => {
     const res = await tasksApi.rejectTask(id, reason);
     if (res.error) return { success: false, error: res.error };
-    
+
     localMutate();
     mutate(TEAM_TASKS_KEY);
-    
+    mutate(LEAD_STATS_KEY);
+
+    return { success: true };
+  };
+
+  const reviseTask = async (id: string, feedback: string) => {
+    const res = await tasksApi.reassignTask(id, feedback);
+    if (res.error) return { success: false, error: res.error };
+
+    localMutate();
+    mutate(TEAM_TASKS_KEY);
+    mutate(LEAD_STATS_KEY);
+
     return { success: true };
   };
 
@@ -132,6 +147,7 @@ export function usePendingApprovals() {
     error,
     approveTask,
     rejectTask,
+    reviseTask,
     refresh: localMutate,
   };
 }

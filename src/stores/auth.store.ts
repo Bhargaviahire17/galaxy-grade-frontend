@@ -151,8 +151,6 @@ export const useAuthStore = create<AuthState>()(
           const response = await authApi.getCurrentUser();
           
           if (response.error || !response.data) {
-            // Token invalid - clear auth state but don't redirect
-            // Let components handle redirect based on isAuthenticated
             set({
               user: null,
               token: null,
@@ -162,16 +160,34 @@ export const useAuthStore = create<AuthState>()(
             });
             return;
           }
+
+          // Runtime validation: reject malformed user objects before storing
+          const data = response.data;
+          if (
+            typeof data.id !== 'string' || !data.id ||
+            typeof data.name !== 'string' || !data.name.trim() ||
+            typeof data.email !== 'string' || !data.email ||
+            typeof data.role !== 'string' || !data.role
+          ) {
+            console.error('[fetchCurrentUser] Malformed user payload from /auth/me:', data);
+            set({
+              user: null,
+              token: null,
+              isAuthenticated: false,
+              isLoading: false,
+              error: 'Invalid session data. Please log in again.',
+            });
+            return;
+          }
           
           set({
-            user: response.data,
+            user: data,
             isAuthenticated: true,
             isLoading: false,
             error: null,
           });
         } catch (error) {
           console.error('Failed to fetch current user:', error);
-          // Clear auth state on error
           set({
             user: null,
             token: null,

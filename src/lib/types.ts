@@ -8,7 +8,7 @@ export type GradeLevel = 'Nebula' | 'Comet' | 'Star' | 'Supernova' | 'Galaxy' | 
 export type StarType = 'silver' | 'gold' | 'platinum';
 
 // Task Status - Match backend Prisma TaskStatus enum
-export type TaskStatus = 'ASSIGNED' | 'IN_PROGRESS' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+export type TaskStatus = 'ASSIGNED' | 'IN_PROGRESS' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'REASSIGNED' | 'PENDING_APPROVAL';
 
 // Task Status Display Map (for UI)
 export const TASK_STATUS_DISPLAY: Record<TaskStatus, { label: string; color: string }> = {
@@ -17,6 +17,8 @@ export const TASK_STATUS_DISPLAY: Record<TaskStatus, { label: string; color: str
   'SUBMITTED': { label: 'Submitted', color: '#6366F1' },
   'APPROVED': { label: 'Approved', color: '#22C55E' },
   'REJECTED': { label: 'Rejected', color: '#EF4444' },
+  'REASSIGNED': { label: 'Needs Revision', color: '#F97316' },
+  'PENDING_APPROVAL': { label: 'Pending Approval', color: '#EAB308' },
 };
 
 // Task Priority - Match backend Prisma Priority enum
@@ -47,6 +49,8 @@ export interface User {
   xp?: number;
   level?: number;
   grade?: GradeLevel;
+  xpToNext?: number;
+  progress?: number;
   total_stars?: number;
   gold_stars?: number;
   silver_stars?: number;
@@ -85,11 +89,18 @@ export interface Task {
   assignedToId: string;
   tenantId: string;
   xpReward: number;
+  xpValue: number;
+  rewardStars?: 'SILVER' | 'GOLD' | 'PLATINUM' | null;
   attachments?: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
+  submittedAt: string | null;
   approvedAt: string | null;
+  approvedById: string | null;
   rewardGiven: boolean;
+  isSelfInitiated?: boolean;
+  rejectionReason?: string | null;
+  feedbackNote?: string | null;
 
   // Relations (included in API responses)
   assignedBy?: User;
@@ -99,7 +110,6 @@ export interface Task {
 
   // Frontend display helpers (mapped from logs/stars)
   submissionNote?: string;
-  rejectionReason?: string;
 }
 
 // Star Award Interface

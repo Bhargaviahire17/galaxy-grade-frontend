@@ -9,9 +9,7 @@ import { PendingApprovals } from '@/components/dashboard/pending-approvals';
 import { TeamTasks } from '@/components/dashboard/team-tasks';
 import { TeamLeaderboard } from '@/components/dashboard/team-leaderboard';
 import { QuickActions } from '@/components/dashboard/quick-actions';
-import { QuickLaunchModal } from '@/components/modals/QuickLaunchModal';
-import { useModalStore } from '@/stores/modal-store';
-import { ActivitySquare, CheckCircle2, Users, Zap, Star } from 'lucide-react';
+import { ActivitySquare, CheckCircle2, Users, Zap } from 'lucide-react';
 import { AccessDenied } from '@/components/auth/access-denied';
 
 export function LeadDashboard() {
@@ -26,10 +24,9 @@ export function LeadDashboard() {
       description="Mission Control access is reserved for Mission Leads and Galaxy Controllers."
     />;
   }
-  const { pendingTasks, isLoading: isPendingLoading, approveTask, rejectTask } = usePendingApprovals();
-  const { activeTasks, completedTasks, isLoading: isTasksLoading } = useTeamTasks();
+  const { pendingTasks, isLoading: isPendingLoading, approveTask, rejectTask, reviseTask } = usePendingApprovals();
+  const { allTasks, isLoading: isTasksLoading } = useTeamTasks();
   const { data: leaderboard, loading: isLeaderboardLoading, error: leaderboardError } = useTeamLeaderboard();
-  const { openQuickLaunch } = useModalStore();
 
   // Transform leaderboard data for team leaderboard
   const teamMembers = leaderboard.map(entry => ({
@@ -47,7 +44,6 @@ export function LeadDashboard() {
     activeTasks: 0,
     pendingApprovals: 0,
     teamXp: 0,
-    avgStars: 0,
     completedTasks: 0,
     teamMembers: 0,
   };
@@ -63,14 +59,15 @@ export function LeadDashboard() {
           <StatCard
             title="Active Tasks"
             value={safeAnalytics.activeTasks}
+            subtitle="Currently being worked on"
             icon={ActivitySquare}
-            trend={{ value: 12, label: 'vs last week' }}
             variant="primary"
             isLoading={isAnalyticsLoading}
           />
           <StatCard
-            title="Pending Approvals"
+            title="Pending Reviews"
             value={safeAnalytics.pendingApprovals}
+            subtitle="Awaiting your decision"
             icon={CheckCircle2}
             variant="accent"
             isLoading={isAnalyticsLoading}
@@ -78,15 +75,16 @@ export function LeadDashboard() {
           <StatCard
             title="Team XP"
             value={safeAnalytics.teamXp.toLocaleString()}
+            subtitle="Across your entire team"
             icon={Zap}
-            trend={{ value: 8, label: 'vs last week' }}
             variant="gold"
             isLoading={isAnalyticsLoading}
           />
           <StatCard
-            title="Avg Stars"
-            value={safeAnalytics.avgStars}
-            icon={Star}
+            title="Completed Tasks"
+            value={safeAnalytics.completedTasks}
+            subtitle="Successfully completed missions"
+            icon={CheckCircle2}
             variant="pink"
             isLoading={isAnalyticsLoading}
           />
@@ -99,32 +97,21 @@ export function LeadDashboard() {
             <PendingApprovals
               pendingTasks={pendingTasks}
               isLoading={isPendingLoading}
-              onApprove={async (taskId: string) => {
-                const result = await approveTask(taskId);
-                // After successful approval, open Quick Launch modal with task context
-                if (result.success && result.task) {
-                  openQuickLaunch({
-                    taskId: result.task.id,
-                    taskTitle: result.task.title,
-                    preSelectedUserId: result.task.assignedToId,
-                  });
-                }
-                return result;
-              }}
+              onApprove={approveTask}
               onReject={rejectTask}
+              onRevise={reviseTask}
             />
 
             <TeamTasks
-              activeTasks={activeTasks}
-              completedTasks={completedTasks}
+              tasks={allTasks}
               isLoading={isTasksLoading}
+              currentLeadId={user?.id}
             />
           </div>
 
           {/* Right Column - Leaderboard & Quick Actions */}
           <div className="space-y-6">
             <QuickActions
-              onQuickLaunch={openQuickLaunch}
               pendingApprovalsCount={pendingTasks.length}
             />
 
@@ -151,8 +138,6 @@ export function LeadDashboard() {
         </div>
       </div>
 
-      {/* Quick Launch Modal */}
-      <QuickLaunchModal />
     </div>
   );
 }

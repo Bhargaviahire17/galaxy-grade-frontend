@@ -59,13 +59,17 @@ function KPICard({
 }) {
   if (isLoading) {
     return (
-      <Card className="rounded-2xl border border-white/10 bg-[#0B1120]/80 backdrop-blur-lg overflow-hidden">
-        <CardContent className="p-6">
-          <div className="flex items-start justify-between">
-            <div className="space-y-2">
-              <div className="h-4 w-24 bg-[#1E293B] rounded animate-pulse" />
-              <div className="h-8 w-16 bg-[#1E293B] rounded animate-pulse" />
-              <div className="h-3 w-20 bg-[#1E293B] rounded animate-pulse" />
+      <Card className="rounded-2xl border border-white/10 bg-[#0B1120]/80 backdrop-blur-lg overflow-hidden h-[140px]">
+        <CardContent className="p-6 h-full">
+          <div className="flex items-start justify-between h-full">
+            <div className="flex flex-col justify-between h-full flex-1">
+              <div>
+                <div className="h-4 w-24 bg-[#1E293B] rounded animate-pulse mb-1" />
+                <div className="h-8 w-16 bg-[#1E293B] rounded animate-pulse mb-1" />
+              </div>
+              <div className="mt-auto">
+                <div className="h-3 w-20 bg-[#1E293B] rounded animate-pulse" />
+              </div>
             </div>
             <div className="h-12 w-12 rounded-xl bg-[#1E293B] animate-pulse" />
           </div>
@@ -80,25 +84,31 @@ function KPICard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay }}
     >
-      <Card className="rounded-2xl border border-white/10 bg-[#0B1120]/80 backdrop-blur-lg overflow-hidden hover:border-white/20 transition-colors group relative">
-        <CardContent className="p-6">
-          <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-[#90A1B9]">{title}</p>
-              <p className="text-2xl font-bold text-white font-orbitron">
-                {value}
-              </p>
-              {subtitle && (
-                <p className="text-xs text-[#62748E]">{subtitle}</p>
-              )}
-              {trend && (
-                <div className="flex items-center gap-1 mt-1">
-                  <TrendingUp className="h-3 w-3 text-green-400" />
-                  <span className="text-xs text-green-400">
-                    +{trend.value} {trend.label}
-                  </span>
-                </div>
-              )}
+      <Card className="rounded-2xl border border-white/10 bg-[#0B1120]/80 backdrop-blur-lg overflow-hidden hover:border-white/20 transition-colors group relative h-[140px]">
+        <CardContent className="p-6 h-full">
+          <div className="flex items-start justify-between h-full">
+            <div className="flex flex-col justify-between h-full min-w-0 flex-1">
+              <div>
+                <p className="text-sm font-medium text-[#90A1B9] mb-1">{title}</p>
+                <p className="text-2xl font-bold text-white font-orbitron mb-1">
+                  {value}
+                </p>
+              </div>
+              <div className="mt-auto">
+                {subtitle && (
+                  <div className="text-xs text-[#62748E] truncate">
+                    <span>{subtitle}</span>
+                  </div>
+                )}
+                {trend && (
+                  <div className="flex items-center gap-1 mt-1">
+                    <TrendingUp className="h-3 w-3 text-green-400" />
+                    <span className="text-xs text-green-400">
+                      +{trend.value} {trend.label}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
             <div
               className={cn(
@@ -138,13 +148,12 @@ export function KPICards({ level, xp, stars, stats, isLoading = false }: KPICard
       subtitle: `${xp?.xpToNextLevel || 0} XP to next level`,
       icon: Sparkles,
       gradient: 'from-[#6366F1] to-[#7C86FF]',
-      trend: xp?.weeklyXP ? { value: xp.weeklyXP, label: 'this week' } : undefined,
       delay: 0.1,
     },
     {
-      title: 'Star Rating',
+      title: 'Total Stars',
       value: stars?.totalStars || 0,
-      subtitle: `${stars?.goldStars || 0} Gold · ${stars?.silverStars || 0} Silver · ${stars?.platinumStars || 0} Platinum`,
+      subtitle: `${stars?.goldStars || 0}G · ${stars?.silverStars || 0}S · ${stars?.platinumStars || 0}P`,
       icon: Star,
       gradient: 'from-yellow-400 to-orange-500',
       delay: 0.2,

@@ -4,12 +4,16 @@ import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TaskCard } from '@/components/tasks/task-card';
+import { RejectTaskModal } from '@/components/tasks/reject-task-modal';
+import { RewardTaskModal, type RewardData } from '@/components/tasks/reward-task-modal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHeadDashboard } from '@/hooks/useHeadDashboard';
 import { TASK_STATUS_DISPLAY } from '@/lib/types';
+import type { TaskStatus } from '@/lib/types';
+import { toast } from 'sonner';
+import { headTaskApi } from '@/services/task.service';
 import {
   BarChart3,
   AlertTriangle,
@@ -47,7 +51,8 @@ export function HeadTasks() {
   const teamPerformance = Array.isArray(data?.teamPerformance) ? data.teamPerformance : [];
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [approvalModalOpen, setApprovalModalOpen] = useState(false);
+  const [rejectModalOpen, setRejectModalOpen] = useState(false);
+  const [rewardModalOpen, setRewardModalOpen] = useState(false);
 
   // Calculate metrics
   const metrics = useMemo(() => {
@@ -76,24 +81,34 @@ export function HeadTasks() {
     };
   }, [data]);
 
-  // Handle task approval
-  const handleApprove = async (taskId: string) => {
-    const result = await approveTask(taskId);
-    if (result.success) {
-      setApprovalModalOpen(false);
-      setSelectedTask(null);
+  // Handle task approval — open reward modal
+  const handleApprove = (taskId: string) => {
+    const task = pendingApprovals.find(t => t.id === taskId);
+    setSelectedTask(task ?? null);
+    setRewardModalOpen(true);
+  };
+
+  const handleRewardApprove = async (taskId: string, reward: RewardData) => {
+    const result = await headTaskApi.approveTask(taskId, reward);
+    if (result.error) {
+      toast.error(result.error);
+      throw new Error(result.error);
     }
-    return result;
+    toast.success(`⭐ ${reward.starType} star + ${reward.xpValue} XP granted!`);
+    setSelectedTask(null);
+    refetch();
   };
 
   // Handle task rejection
   const handleReject = async (taskId: string, reason: string) => {
     const result = await rejectTask(taskId, reason);
     if (result.success) {
-      setApprovalModalOpen(false);
+      toast.error('Task rejected');
+      setRejectModalOpen(false);
       setSelectedTask(null);
+    } else {
+      toast.error(result.error ?? 'Failed to reject task');
     }
-    return result;
   };
 
   if (loading) {
@@ -207,46 +222,68 @@ export function HeadTasks() {
       {/* Main Content Tabs */}
       <motion.div variants={itemVariants}>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full flex-wrap h-auto bg-[#0B1120]/50 p-1 border border-[#314158]/50">
-            <TabsTrigger 
-              value="overview" 
-              className="data-[state=active]:bg-[#6366F1] data-[state=active]:text-white text-[#62748E]"
-            >
-              <BarChart3 className="h-4 w-4 mr-2" />
-              Overview
-            </TabsTrigger>
-            <TabsTrigger 
-              value="workload"
-              className="data-[state=active]:bg-[#6366F1] data-[state=active]:text-white text-[#62748E]"
-            >
-              <Users className="h-4 w-4 mr-2" />
-              Workload Distribution
-            </TabsTrigger>
-            <TabsTrigger 
-              value="delayed"
-              className="data-[state=active]:bg-[#6366F1] data-[state=active]:text-white text-[#62748E]"
-            >
-              <AlertTriangle className="h-4 w-4 mr-2" />
-              Bottlenecks
-              {delayedTasks.length > 0 && (
-                <Badge variant="destructive" className="ml-2 h-5 px-1.5">
-                  {delayedTasks.length}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger 
-              value="approvals"
-              className="data-[state=active]:bg-[#6366F1] data-[state=active]:text-white text-[#62748E]"
-            >
-              <CheckCircle2 className="h-4 w-4 mr-2" />
-              Pending Approvals
-              {pendingApprovals.length > 0 && (
-                <Badge className="ml-2 h-5 px-1.5 bg-[#6366F1]">
-                  {pendingApprovals.length}
-                </Badge>
-              )}
-            </TabsTrigger>
-          </TabsList>
+          <div className="rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-2">
+            <TabsList className="flex flex-wrap items-center gap-2 h-auto bg-transparent p-0 border-0 w-full">
+              <TabsTrigger
+                value="overview"
+                className={cn(
+                  'h-11 px-5 rounded-2xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap',
+                  'data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#6366F1] data-[state=active]:to-[#8B5CF6]',
+                  'data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[#8B5CF6]/20',
+                  'text-slate-400 hover:text-white hover:bg-white/[0.04] data-[state=inactive]:bg-transparent'
+                )}
+              >
+                <BarChart3 className="h-4 w-4" />
+                <span className="hidden sm:inline text-sm font-medium">Overview</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="workload"
+                className={cn(
+                  'h-11 px-5 rounded-2xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap',
+                  'data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#6366F1] data-[state=active]:to-[#8B5CF6]',
+                  'data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[#8B5CF6]/20',
+                  'text-slate-400 hover:text-white hover:bg-white/[0.04] data-[state=inactive]:bg-transparent'
+                )}
+              >
+                <Users className="h-4 w-4" />
+                <span className="hidden sm:inline text-sm font-medium">Workload</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="delayed"
+                className={cn(
+                  'h-11 px-5 rounded-2xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap',
+                  'data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#6366F1] data-[state=active]:to-[#8B5CF6]',
+                  'data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[#8B5CF6]/20',
+                  'text-slate-400 hover:text-white hover:bg-white/[0.04] data-[state=inactive]:bg-transparent'
+                )}
+              >
+                <AlertTriangle className="h-4 w-4" />
+                <span className="hidden sm:inline text-sm font-medium">Bottlenecks</span>
+                {delayedTasks.length > 0 && (
+                  <span className="min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center text-[11px] font-semibold bg-red-500/20 text-red-300">
+                    {delayedTasks.length}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger
+                value="approvals"
+                className={cn(
+                  'h-11 px-5 rounded-2xl flex items-center gap-2 transition-all duration-200 whitespace-nowrap',
+                  'data-[state=active]:bg-gradient-to-r data-[state=active]:from-[#6366F1] data-[state=active]:to-[#8B5CF6]',
+                  'data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[#8B5CF6]/20',
+                  'text-slate-400 hover:text-white hover:bg-white/[0.04] data-[state=inactive]:bg-transparent'
+                )}
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                <span className="hidden sm:inline text-sm font-medium">Approvals</span>
+                {pendingApprovals.length > 0 && (
+                  <span className="min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center text-[11px] font-semibold bg-black/20 text-white">
+                    {pendingApprovals.length}
+                  </span>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="mt-6 space-y-6">
@@ -255,7 +292,7 @@ export function HeadTasks() {
               <h3 className="text-lg font-semibold text-white mb-4 font-orbitron">Workload Distribution</h3>
               <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 {workloadByStatus.map((item) => {
-                  const display = TASK_STATUS_DISPLAY[item.status];
+                  const display = TASK_STATUS_DISPLAY[item.status as TaskStatus];
                   return (
                     <div 
                       key={item.status} 
@@ -317,7 +354,7 @@ export function HeadTasks() {
               <h3 className="text-lg font-semibold text-white mb-6 font-orbitron">Status Breakdown</h3>
               <div className="space-y-4">
                 {workloadByStatus.map((item) => {
-                  const display = TASK_STATUS_DISPLAY[item.status];
+                  const display = TASK_STATUS_DISPLAY[item.status as TaskStatus];
                   return (
                     <div key={item.status} className="flex items-center gap-4">
                       <div className="w-32 text-sm text-[#90A1B9]">{display?.label || item.status}</div>
@@ -420,7 +457,7 @@ export function HeadTasks() {
                       onApprove={() => handleApprove(task.id)}
                       onReject={() => {
                         setSelectedTask(task);
-                        setApprovalModalOpen(true);
+                        setRejectModalOpen(true);
                       }}
                     />
                   ))}
@@ -430,6 +467,20 @@ export function HeadTasks() {
           </TabsContent>
         </Tabs>
       </motion.div>
+
+      <RewardTaskModal
+        open={rewardModalOpen}
+        onOpenChange={setRewardModalOpen}
+        task={selectedTask}
+        onApprove={handleRewardApprove}
+      />
+
+      <RejectTaskModal
+        open={rejectModalOpen}
+        onOpenChange={setRejectModalOpen}
+        task={selectedTask}
+        onReject={handleReject}
+      />
     </div>
   );
 }

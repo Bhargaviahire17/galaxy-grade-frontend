@@ -7,9 +7,6 @@ import { EmployeeDashboardError } from '@/components/dashboard/employee/employee
 import { KPICards } from '@/components/dashboard/employee/kpi-cards';
 import { XPProgressSection } from '@/components/dashboard/employee/xp-progress-section';
 import { TodayFocus } from '@/components/dashboard/employee/today-focus';
-import { TaskOverview } from '@/components/dashboard/employee/task-overview';
-import { RecentActivity } from '@/components/dashboard/employee/recent-activity';
-import { SuggestiveTasks } from '@/components/dashboard/employee/suggestive-tasks';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 
 export function EmployeeDashboard() {
@@ -75,22 +72,6 @@ export function EmployeeDashboard() {
               highPriority={data.todayFocus.highPriority}
               isLoading={loading}
             />
-          </div>
-        </div>
-
-        {/* Task Overview & Recent Activity Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <TaskOverview
-            stats={data.stats}
-            isLoading={loading}
-          />
-
-          <div className="space-y-6">
-            <RecentActivity
-              activities={data.recentActivity}
-              isLoading={loading}
-            />
-            <SuggestiveTasks onTaskSubmitted={refetch} />
           </div>
         </div>
       </div>

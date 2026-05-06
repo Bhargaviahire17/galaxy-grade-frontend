@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CreateTaskModal } from '@/components/tasks/create-task-modal';
+import { RewardTaskModal, type RewardData } from '@/components/tasks/reward-task-modal';
 import { taskService } from '@/services/task.service';
 import { TASK_STATUS_DISPLAY, TASK_PRIORITY_DISPLAY, type Task, type TaskStatus, type TaskPriority } from '@/lib/types';
 import {
@@ -56,6 +57,8 @@ const SWR_CONFIG = {
 export function AdminTasksRefactored() {
   const token = useAuthStore((state) => state.token);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [rewardModalOpen, setRewardModalOpen] = useState(false);
+  const [pendingApproveTaskId, setPendingApproveTaskId] = useState<string | null>(null);
   
   // Filters
   const [statusFilter, setStatusFilter] = useState<TaskStatus | 'all'>('all');
@@ -109,7 +112,10 @@ export function AdminTasksRefactored() {
   const handleUpdateStatus = async (taskId: string, status: TaskStatus) => {
     try {
       if (status === 'APPROVED') {
-        await taskService.admin.approveTask(taskId);
+        const task = tasks.find(t => t.id === taskId) ?? null;
+        setPendingApproveTaskId(taskId);
+        setRewardModalOpen(true);
+        return;
       } else if (status === 'REJECTED') {
         await taskService.admin.rejectTask(taskId, 'Status updated by admin');
       }
@@ -117,6 +123,13 @@ export function AdminTasksRefactored() {
     } catch (err) {
       console.error('Failed to update task status:', err);
     }
+  };
+
+  const handleRewardApprove = async (taskId: string, reward: RewardData) => {
+    const result = await taskService.admin.approveTask(taskId, reward);
+    if (result.error) throw new Error(result.error);
+    setPendingApproveTaskId(null);
+    localMutate();
   };
 
   const handleDeleteTask = async (taskId: string) => {
@@ -444,6 +457,13 @@ export function AdminTasksRefactored() {
         open={createModalOpen}
         onOpenChange={setCreateModalOpen}
         onSubmit={handleCreateTask}
+      />
+
+      <RewardTaskModal
+        open={rewardModalOpen}
+        onOpenChange={setRewardModalOpen}
+        task={tasks.find(t => t.id === pendingApproveTaskId) ?? null}
+        onApprove={handleRewardApprove}
       />
     </div>
   );

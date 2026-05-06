@@ -4,24 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
-import { CheckCircle2, Clock, ListTodo, ActivitySquare, UserCircle, AlertCircle } from 'lucide-react';
+import { UserCircle, AlertCircle, ListTodo } from 'lucide-react';
 import { useLeadProfile } from '@/hooks/useLeadProfile';
 import { TASK_STATUS_DISPLAY } from '@/lib/types';
 
 function initials(name: string) {
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-}
-
-function SkeletonCard() {
-  return (
-    <Card className="glass-card rounded-2xl border-[#314158]/30">
-      <CardContent className="p-4">
-        <Skeleton className="h-6 w-12 bg-[#1E293B] mb-1" />
-        <Skeleton className="h-4 w-24 bg-[#1E293B]" />
-      </CardContent>
-    </Card>
-  );
 }
 
 export function LeadSection() {
@@ -30,9 +18,6 @@ export function LeadSection() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
-        </div>
         <Skeleton className="h-24 bg-[#1E293B]/60 rounded-2xl" />
         <Skeleton className="h-40 bg-[#1E293B]/60 rounded-2xl" />
       </div>
@@ -56,35 +41,11 @@ export function LeadSection() {
     );
   }
 
-  const { stats, manager, tasks } = data;
+  const { manager, tasks } = data;
   const recentTasks = tasks.slice(0, 5);
 
   return (
     <div className="space-y-4">
-      {/* Task Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[
-          { label: 'Total Tasks', value: stats.totalTasks, icon: ListTodo, color: 'bg-[#6366F1]/10 text-[#6366F1]' },
-          { label: 'Completed', value: stats.completed, icon: CheckCircle2, color: 'bg-[#10B981]/10 text-[#10B981]' },
-          { label: 'Pending', value: stats.pending, icon: Clock, color: 'bg-[#F59E0B]/10 text-[#F59E0B]' },
-          { label: 'Active', value: stats.active, icon: ActivitySquare, color: 'bg-[#3B82F6]/10 text-[#3B82F6]' },
-        ].map(({ label, value, icon: Icon, color }) => (
-          <Card key={label} className="glass-card rounded-2xl border-[#314158]/30">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center', color)}>
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xl font-bold text-white font-orbitron">{value}</p>
-                  <p className="text-xs text-[#62748E] font-space-grotesk">{label}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
       {/* Manager */}
       <Card className="glass-card rounded-2xl border-[#314158]/30">
         <CardHeader className="pb-2">

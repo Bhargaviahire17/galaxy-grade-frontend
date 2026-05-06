@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuthStore } from '@/stores/auth.store';
 import { taskService, type TaskStatsDto } from '@/services/task.service';
-import { dashboardApi } from '@/lib/api/dashboard';
+import { dashboardApi, type DashboardSummary, type RecentActivityItem } from '@/lib/api/dashboard';
 import type { Task } from '@/lib/types';
 import { safeArray } from '@/lib/safe-data';
 
@@ -43,6 +43,8 @@ export interface HeadDashboardData {
     progress?: { totalXP?: number };
   }[];
   levelDistribution: { level: number; count: number; percentage: number }[];
+  dashboardSummary: DashboardSummary | null;
+  recentActivity: RecentActivityItem[];
 }
 
 export interface UseHeadDashboardReturn {
@@ -65,6 +67,8 @@ const EMPTY_DATA: HeadDashboardData = {
   starDistribution: [],
   topPerformers: [],
   levelDistribution: [],
+  dashboardSummary: null,
+  recentActivity: [],
 };
 
 export function useHeadDashboard(): UseHeadDashboardReturn {
@@ -92,6 +96,8 @@ export function useHeadDashboard(): UseHeadDashboardReturn {
         starDistRes,
         topPerformersRes,
         levelDistRes,
+        summaryRes,
+        activityRes,
       ] = await Promise.all([
         taskService.head.getDelayedTasks(),
         taskService.head.getPendingApprovals({ limit: 50 }),
@@ -101,6 +107,8 @@ export function useHeadDashboard(): UseHeadDashboardReturn {
         dashboardApi.getCompanyStarDistribution(),
         dashboardApi.getTopPerformers(10),
         dashboardApi.getLevelDistribution(),
+        dashboardApi.getDashboardSummary(),
+        dashboardApi.getRecentActivity(10),
       ]);
 
       const errors: string[] = [];
@@ -187,6 +195,8 @@ export function useHeadDashboard(): UseHeadDashboardReturn {
         starDistribution,
         topPerformers,
         levelDistribution,
+        dashboardSummary: summaryRes.data ?? null,
+        recentActivity: safeArray(activityRes.data),
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch head dashboard data');
@@ -206,22 +216,34 @@ export function useHeadDashboard(): UseHeadDashboardReturn {
 
   const approveTask = useCallback(
     async (taskId: string, feedback?: string): Promise<{ success: boolean; error?: string }> => {
-      const response = await taskService.head.approveTask(taskId, feedback);
+      const task = data.pendingApprovals.find(t => t.id === taskId);
+      const isProposal = task?.isSelfInitiated || task?.status === 'PENDING_APPROVAL';
+      const response = isProposal
+        ? await taskService.head.approveProposal(taskId)
+        : await taskService.head.approveTask(taskId, feedback);
       if (response.error) return { success: false, error: response.error };
+      // Optimistically remove from pending list
+      setData(prev => ({ ...prev, pendingApprovals: prev.pendingApprovals.filter(t => t.id !== taskId) }));
       refetch();
       return { success: true };
     },
-    [refetch]
+    [refetch, data.pendingApprovals]
   );
 
   const rejectTask = useCallback(
     async (taskId: string, reason: string): Promise<{ success: boolean; error?: string }> => {
-      const response = await taskService.head.rejectTask(taskId, reason);
+      const task = data.pendingApprovals.find(t => t.id === taskId);
+      const isProposal = task?.status === 'PENDING_APPROVAL';
+      const response = isProposal
+        ? await taskService.head.rejectProposal(taskId, reason)
+        : await taskService.head.rejectTask(taskId, reason);
       if (response.error) return { success: false, error: response.error };
+      // Optimistically remove from pending list
+      setData(prev => ({ ...prev, pendingApprovals: prev.pendingApprovals.filter(t => t.id !== taskId) }));
       refetch();
       return { success: true };
     },
-    [refetch]
+    [refetch, data.pendingApprovals]
   );
 
   return { data, loading, error, refetch, approveTask, rejectTask };

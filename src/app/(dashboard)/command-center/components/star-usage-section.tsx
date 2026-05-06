@@ -132,32 +132,33 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <Table>
+          <div className="w-full overflow-x-auto">
+            <div className="max-w-[1400px] mx-auto w-full">
+            <Table className="w-full text-left border-collapse">
               <TableHeader>
                 <TableRow className="border-[#314158]/20 hover:bg-transparent">
-                  <TableHead className="text-[#90A1B9] font-medium">User</TableHead>
-                  <TableHead className="text-[#90A1B9] font-medium">Role</TableHead>
-                  <TableHead className="text-[#90A1B9] font-medium text-center">
+                  <TableHead className="px-6 py-4 text-sm text-[#90A1B9] font-medium">User</TableHead>
+                  <TableHead className="px-6 py-4 text-sm text-[#90A1B9] font-medium">Role</TableHead>
+                  <TableHead className="px-6 py-4 text-sm text-[#90A1B9] font-medium text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Crown className="h-3 w-3 text-purple-400" />
                       Platinum
                     </div>
                   </TableHead>
-                  <TableHead className="text-[#90A1B9] font-medium text-center">
+                  <TableHead className="px-6 py-4 text-sm text-[#90A1B9] font-medium text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Medal className="h-3 w-3 text-amber-400" />
                       Gold
                     </div>
                   </TableHead>
-                  <TableHead className="text-[#90A1B9] font-medium text-center">
+                  <TableHead className="px-6 py-4 text-sm text-[#90A1B9] font-medium text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Award className="h-3 w-3 text-slate-400" />
                       Silver
                     </div>
                   </TableHead>
-                  <TableHead className="text-[#90A1B9] font-medium text-right">Total</TableHead>
-                  <TableHead className="text-[#90A1B9] font-medium">Remaining</TableHead>
+                  <TableHead className="px-6 py-4 text-sm text-[#90A1B9] font-medium text-right">Total</TableHead>
+                  <TableHead className="px-6 py-4 text-sm text-[#90A1B9] font-medium">Remaining</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -198,7 +199,7 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
                         isAtLimit && 'bg-red-500/5'
                       )}
                     >
-                      <TableCell>
+                      <TableCell className="px-6 py-4 flex items-center gap-3">
                         <div className="flex items-center gap-3">
                           <div className={cn(
                             "p-2 rounded-full",
@@ -227,7 +228,7 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="px-6 py-4 text-sm text-white">
                         <Badge
                           variant="outline"
                           className={cn(
@@ -240,7 +241,7 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
                           {user.role.toLowerCase()}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="px-6 py-4 text-sm text-white text-center">
                         <span className={cn(
                           'text-sm font-medium',
                           user.platinumUsed > 0 ? 'text-purple-400' : 'text-[#90A1B9]/50'
@@ -251,7 +252,7 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
                           </span>
                         </span>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="px-6 py-4 text-sm text-white text-center">
                         <span className={cn(
                           'text-sm font-medium',
                           user.goldUsed > 0 ? 'text-amber-400' : 'text-[#90A1B9]/50'
@@ -262,7 +263,7 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
                           </span>
                         </span>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="px-6 py-4 text-sm text-white text-center">
                         <span className={cn(
                           'text-sm font-medium',
                           user.silverUsed > 0 ? 'text-slate-400' : 'text-[#90A1B9]/50'
@@ -273,7 +274,7 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
                           </span>
                         </span>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="px-6 py-4 text-sm text-white text-right">
                         <div className="flex items-center justify-end gap-2">
                           <TrendingUp className={cn(
                             "h-3 w-3",
@@ -287,7 +288,7 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="px-6 py-4 text-sm text-white">
                         <div className="w-full max-w-[120px]">
                           <div className="flex items-center justify-between text-xs mb-1">
                             <span className={cn(
@@ -320,6 +321,7 @@ export function StarUsageSection({ usage, isLoading }: StarUsageSectionProps) {
                 })}
               </TableBody>
             </Table>
+            </div>
           </div>
         )}
 

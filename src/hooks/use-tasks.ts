@@ -153,17 +153,19 @@ export function useMyTasks(status?: TaskStatus) {
     async () => {
       const response = await tasksApi.getMyTasks(status ? { status } : undefined);
       if (response.error) throw new Error(response.error);
-      // Backend returns { data: Task[], total, page, totalPages }
-      const paginated = response.data;
-      if (!paginated) return [];
-      // Extract tasks array from paginated response
-      const tasks = paginated.data;
-      console.log('[useMyTasks] Fetched tasks:', tasks?.length ?? 0, tasks);
+      // ResponseInterceptor wraps: { success, data: { data: Task[], total, page, totalPages } }
+      // tasksApi.getMyTasks returns response.data (the interceptor envelope) as-is
+      const envelope = response.data as any;
+      if (!envelope) return [];
+      // Peel interceptor layer → { data: Task[], total, page, totalPages }
+      const paginated = envelope.data ?? envelope;
+      // Peel paginated layer → Task[]
+      const tasks = Array.isArray(paginated) ? paginated : (paginated.data ?? paginated);
       return Array.isArray(tasks) ? tasks : [];
     },
     {
       revalidateOnFocus: true,
-      refreshInterval: 30000, // Auto-refresh every 30 seconds
+      refreshInterval: 30000,
     }
   );
 
@@ -200,9 +202,10 @@ export function useTeamTasks() {
       const response = await tasksApi.getTeamTasks();
       if (response.error) throw new Error(response.error);
       const raw = response.data as unknown;
-      // Backend returns { tasks, total, page, totalPages }
+      // Backend returns { tasks, total, page, totalPages } or { data: Task[] }
       if (Array.isArray(raw)) return raw as Task[];
-      return (raw as { tasks?: Task[] })?.tasks ?? (raw as PaginatedResponse<Task>)?.data ?? [];
+      const tasks = (raw as { tasks?: Task[] })?.tasks ?? (raw as PaginatedResponse<Task>)?.data ?? [];
+      return Array.isArray(tasks) ? tasks : [];
     },
     {
       revalidateOnFocus: false,
@@ -229,7 +232,7 @@ export function useTeamTasks() {
   }, [mutate]);
 
   return {
-    tasks: data ?? [],
+    tasks: Array.isArray(data) ? data : [],
     isLoading,
     error: error?.message ?? null,
     approveTask,

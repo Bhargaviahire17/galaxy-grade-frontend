@@ -24,6 +24,8 @@ export interface CreateTaskDto {
   title: string;
   description: string;
   xpReward?: number;
+  xpValue?: number;
+  rewardStars?: 'SILVER' | 'GOLD' | 'PLATINUM';
   deadline?: string;
   assignedToId: string;
   attachments?: unknown;
@@ -76,6 +78,11 @@ export interface TaskApprovalData {
   starType?: 'silver' | 'gold' | 'platinum';
 }
 
+export interface TaskRewardDto {
+  starType: 'SILVER' | 'GOLD' | 'PLATINUM';
+  appreciationNote?: string;
+}
+
 // ============================================
 // EMPLOYEE APIs - "My Missions"
 // ============================================
@@ -120,14 +127,11 @@ export const employeeTaskApi = {
 
   /**
    * Start a task (ASSIGNED → IN_PROGRESS)
-   * PUT /tasks/:id/status
+   * PATCH /tasks/:id/start
    */
   async startTask(taskId: string): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.put(`/tasks/${taskId}/status`, { 
-        status: 'IN_PROGRESS',
-        comment: 'Task started' 
-      });
+      const response = await api.patch(`/tasks/${taskId}/start`);
       return { data: response.data, error: null };
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
@@ -136,16 +140,12 @@ export const employeeTaskApi = {
   },
 
   /**
-   * Submit task for approval (IN_PROGRESS → SUBMITTED)
-   * PUT /tasks/:id/status
+   * Submit task for approval (IN_PROGRESS | REASSIGNED → SUBMITTED)
+   * PATCH /tasks/:id/submit
    */
-  async submitTask(taskId: string, submissionNote?: string, attachments?: unknown): Promise<ApiResponse<Task>> {
+  async submitTask(taskId: string, note?: string): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.put(`/tasks/${taskId}/status`, { 
-        status: 'SUBMITTED',
-        comment: submissionNote,
-        attachments 
-      });
+      const response = await api.patch(`/tasks/${taskId}/submit`, { note });
       return { data: response.data, error: null };
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
@@ -234,17 +234,12 @@ export const leadTaskApi = {
   },
 
   /**
-   * Approve a task (SUBMITTED → APPROVED)
-   * PUT /tasks/:id/status
+   * Approve a task (SUBMITTED → APPROVED + XP + Star)
+   * PATCH /tasks/:id/approve
    */
-  async approveTask(taskId: string, data?: TaskApprovalData): Promise<ApiResponse<Task>> {
+  async approveTask(taskId: string, reward?: TaskRewardDto): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.put(`/tasks/${taskId}/status`, { 
-        status: 'APPROVED',
-        comment: data?.feedback,
-        xpAward: data?.xpAward,
-        starType: data?.starType
-      });
+      const response = await api.patch(`/tasks/${taskId}/approve`, reward ?? {});
       return { data: response.data, error: null };
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
@@ -254,19 +249,57 @@ export const leadTaskApi = {
 
   /**
    * Reject a task (SUBMITTED → REJECTED)
-   * PUT /tasks/:id/status
+   * PATCH /tasks/:id/reject
    */
-  async rejectTask(taskId: string, reason: string, penaltyXp?: number): Promise<ApiResponse<Task>> {
+  async rejectTask(taskId: string, reason: string): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.put(`/tasks/${taskId}/status`, { 
-        status: 'REJECTED',
-        comment: reason,
-        penaltyXp 
-      });
+      const response = await api.patch(`/tasks/${taskId}/reject`, { rejectionReason: reason });
       return { data: response.data, error: null };
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
       return { data: null, error: err.response?.data?.message || err.message || 'Failed to reject task' };
+    }
+  },
+
+  /**
+   * Reassign task (SUBMITTED → REASSIGNED)
+   * PATCH /tasks/:id/reassign
+   */
+  async reassignTask(taskId: string, feedbackNote: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/reassign`, { feedbackNote });
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to reassign task' };
+    }
+  },
+
+  /**
+   * Approve a self-initiated task proposal (PENDING_APPROVAL → APPROVED)
+   * PATCH /tasks/:id/approve
+   */
+  async approveProposal(taskId: string, reward?: TaskRewardDto): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/approve`, reward ?? {});
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to approve proposal' };
+    }
+  },
+
+  /**
+   * Reject a self-initiated task proposal (PENDING_APPROVAL → REJECTED)
+   * PATCH /tasks/:id/reject
+   */
+  async rejectProposal(taskId: string, rejectionReason: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/reject`, { rejectionReason });
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to reject proposal' };
     }
   },
 
@@ -417,15 +450,40 @@ export const headTaskApi = {
   },
 
   /**
-   * Approve task
-   * PUT /tasks/:id/status
+   * Approve task proposal
+   * PATCH /tasks/:id/approve
    */
-  async approveTask(taskId: string, feedback?: string): Promise<ApiResponse<Task>> {
+  async approveProposal(taskId: string, reward?: TaskRewardDto): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.put(`/tasks/${taskId}/status`, { 
-        status: 'APPROVED',
-        comment: feedback 
-      });
+      const response = await api.patch(`/tasks/${taskId}/approve`, reward ?? {});
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to approve proposal' };
+    }
+  },
+
+  /**
+   * Reject task proposal
+   * PATCH /tasks/:id/reject
+   */
+  async rejectProposal(taskId: string, rejectionReason: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/reject`, { rejectionReason });
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to reject proposal' };
+    }
+  },
+
+  /**
+   * Approve task
+   * PATCH /tasks/:id/approve
+   */
+  async approveTask(taskId: string, reward?: TaskRewardDto): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/approve`, reward ?? {});
       return { data: response.data, error: null };
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
@@ -435,18 +493,29 @@ export const headTaskApi = {
 
   /**
    * Reject task
-   * PUT /tasks/:id/status
+   * PATCH /tasks/:id/reject
    */
   async rejectTask(taskId: string, reason: string): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.put(`/tasks/${taskId}/status`, { 
-        status: 'REJECTED',
-        comment: reason 
-      });
+      const response = await api.patch(`/tasks/${taskId}/reject`, { rejectionReason: reason });
       return { data: response.data, error: null };
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
       return { data: null, error: err.response?.data?.message || err.message || 'Failed to reject task' };
+    }
+  },
+
+  /**
+   * Reassign task (SUBMITTED → REASSIGNED)
+   * PATCH /tasks/:id/reassign
+   */
+  async reassignTask(taskId: string, feedbackNote: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/reassign`, { feedbackNote });
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to reassign task' };
     }
   }
 };
@@ -585,15 +654,40 @@ export const adminTaskApi = {
   },
 
   /**
-   * Approve any task
-   * PUT /tasks/:id/status
+   * Approve any task proposal
+   * PATCH /tasks/:id/approve
    */
-  async approveTask(taskId: string, feedback?: string): Promise<ApiResponse<Task>> {
+  async approveProposal(taskId: string, reward?: TaskRewardDto): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.put(`/tasks/${taskId}/status`, { 
-        status: 'APPROVED',
-        comment: feedback 
-      });
+      const response = await api.patch(`/tasks/${taskId}/approve`, reward ?? {});
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to approve proposal' };
+    }
+  },
+
+  /**
+   * Reject any task proposal
+   * PATCH /tasks/:id/reject
+   */
+  async rejectProposal(taskId: string, rejectionReason: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/reject`, { rejectionReason });
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to reject proposal' };
+    }
+  },
+
+  /**
+   * Approve any task
+   * PATCH /tasks/:id/approve
+   */
+  async approveTask(taskId: string, reward?: TaskRewardDto): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/approve`, reward ?? {});
       return { data: response.data, error: null };
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
@@ -603,18 +697,29 @@ export const adminTaskApi = {
 
   /**
    * Reject any task
-   * PUT /tasks/:id/status
+   * PATCH /tasks/:id/reject
    */
   async rejectTask(taskId: string, reason: string): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.put(`/tasks/${taskId}/status`, { 
-        status: 'REJECTED',
-        comment: reason 
-      });
+      const response = await api.patch(`/tasks/${taskId}/reject`, { rejectionReason: reason });
       return { data: response.data, error: null };
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
       return { data: null, error: err.response?.data?.message || err.message || 'Failed to reject task' };
+    }
+  },
+
+  /**
+   * Reassign task (SUBMITTED → REASSIGNED)
+   * PATCH /tasks/:id/reassign
+   */
+  async reassignTask(taskId: string, feedbackNote: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/reassign`, { feedbackNote });
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to reassign task' };
     }
   }
 };

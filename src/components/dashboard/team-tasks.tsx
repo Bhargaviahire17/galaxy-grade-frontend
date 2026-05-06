@@ -5,41 +5,62 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Clock, CheckCircle2, PlayCircle, Zap, ChevronRight } from 'lucide-react';
+import { Clock, CheckCircle2, PlayCircle, Zap, ChevronRight, ListTodo, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import type { Task } from '@/lib/types';
+import type { Task, TaskStatus } from '@/lib/types';
 
 interface TeamTasksProps {
-  activeTasks: Task[];
-  completedTasks: Task[];
+  tasks: Task[];
   isLoading: boolean;
+  currentLeadId?: string;
 }
 
-const statusConfig = {
-  in_progress: {
+const statusConfig: Record<string, { label: string; icon: typeof PlayCircle; color: string; bg: string; border: string }> = {
+  ASSIGNED: {
+    label: 'Assigned',
+    icon: ListTodo,
+    color: 'text-[#64748B]',
+    bg: 'bg-[#64748B]/10',
+    border: 'border-[#64748B]/30',
+  },
+  IN_PROGRESS: {
     label: 'In Progress',
     icon: PlayCircle,
+    color: 'text-[#F59E0B]',
+    bg: 'bg-[#F59E0B]/10',
+    border: 'border-[#F59E0B]/30',
+  },
+  SUBMITTED: {
+    label: 'Submitted',
+    icon: CheckCircle2,
     color: 'text-[#6366F1]',
     bg: 'bg-[#6366F1]/10',
     border: 'border-[#6366F1]/30',
   },
-  approved: {
+  APPROVED: {
     label: 'Completed',
     icon: CheckCircle2,
-    color: 'text-green-500',
-    bg: 'bg-green-500/10',
-    border: 'border-green-500/30',
+    color: 'text-[#22C55E]',
+    bg: 'bg-[#22C55E]/10',
+    border: 'border-[#22C55E]/30',
+  },
+  OVERDUE: {
+    label: 'Overdue',
+    icon: AlertCircle,
+    color: 'text-red-400',
+    bg: 'bg-red-400/10',
+    border: 'border-red-400/30',
   },
 };
 
-export function TeamTasks({ activeTasks, completedTasks, isLoading }: TeamTasksProps) {
+export function TeamTasks({ tasks, isLoading, currentLeadId }: TeamTasksProps) {
   if (isLoading) {
     return (
       <Card className="glass-card rounded-2xl border-[#314158]/30">
-        <CardHeader>
+        <CardHeader className="pb-4">
           <Skeleton className="h-6 w-32 bg-[#1E293B]" />
-        <Skeleton className="h-4 w-48 bg-[#1E293B]" />
+          <Skeleton className="h-4 w-48 bg-[#1E293B]" />
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -52,21 +73,39 @@ export function TeamTasks({ activeTasks, completedTasks, isLoading }: TeamTasksP
     );
   }
 
-  const displayTasks = [...activeTasks, ...completedTasks].slice(0, 6);
+  // Filter tasks by current lead if provided
+  const filteredTasks = currentLeadId
+    ? tasks.filter(t => t.assignedById === currentLeadId)
+    : tasks;
+
+  // Get active and recently completed tasks
+  const activeTasks = filteredTasks.filter(t =>
+    t.status === 'ASSIGNED' || t.status === 'IN_PROGRESS' || t.status === 'SUBMITTED'
+  );
+  const completedTasks = filteredTasks.filter(t => t.status === 'APPROVED').slice(0, 3);
+  const overdueTasks = filteredTasks.filter(t => {
+    if (!t.deadline) return false;
+    return new Date(t.deadline) < new Date() && t.status !== 'APPROVED' && t.status !== 'REJECTED';
+  });
+
+  const displayTasks = [...activeTasks, ...completedTasks, ...overdueTasks].slice(0, 6);
 
   return (
     <Card className="glass-card rounded-2xl border-[#314158]/30">
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-lg font-semibold text-white font-[family-name:var(--font-orbitron)]">
+            <CardTitle className="text-lg font-semibold text-white font-orbitron">
               Team Tasks
             </CardTitle>
             <p className="text-sm text-[#90A1B9] mt-1">
-              {activeTasks.length} active • {completedTasks.length} recently completed
+              {activeTasks.length} active • {completedTasks.length} completed
+              {overdueTasks.length > 0 && (
+                <span className="text-red-400 ml-2">• {overdueTasks.length} overdue</span>
+              )}
             </p>
           </div>
-          <Link href="/tasks">
+          <Link href="/quest-log">
             <Badge variant="outline" className="cursor-pointer hover:bg-[#6366F1]/10 text-[#90A1B9] border-[#314158]/50">
               View All
               <ChevronRight className="h-3 w-3 ml-1" />
@@ -87,10 +126,11 @@ export function TeamTasks({ activeTasks, completedTasks, isLoading }: TeamTasksP
           ) : (
             <div className="space-y-3 px-6 pb-6">
               {displayTasks.map((task) => {
-                const status = statusConfig[task.status as keyof typeof statusConfig] || statusConfig.in_progress;
+                const isOverdue = task.deadline && new Date(task.deadline) < new Date() && task.status !== 'APPROVED';
+                const statusKey = isOverdue ? 'OVERDUE' : task.status;
+                const status = statusConfig[statusKey] || statusConfig.ASSIGNED;
                 const StatusIcon = status.icon;
-                const dueDate = new Date(task.due_date);
-                const isOverdue = dueDate < new Date() && task.status !== 'approved';
+                const dueDate = task.deadline ? new Date(task.deadline) : null;
 
                 return (
                   <Link key={task.id} href={`/tasks/${task.id}`}>
@@ -113,7 +153,8 @@ export function TeamTasks({ activeTasks, completedTasks, isLoading }: TeamTasksP
                                 {task.title}
                               </p>
                               <p className="text-[#90A1B9] text-xs mt-0.5 line-clamp-1">
-                                {task.assigned_user?.name || 'Unassigned'} • Due {dueDate.toLocaleDateString()}
+                                {task.assignedTo?.name || 'Unassigned'}
+                                {dueDate ? ` • Due ${dueDate.toLocaleDateString()}` : ' • No deadline'}
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
@@ -122,12 +163,12 @@ export function TeamTasks({ activeTasks, completedTasks, isLoading }: TeamTasksP
                               </Badge>
                               <Badge variant="outline" className="text-xs text-[#7C86FF] border-[#7C86FF]/30">
                                 <Zap className="h-3 w-3 mr-1" />
-                                {task.xp_reward}
+                                {task.xpReward}
                               </Badge>
                             </div>
                           </div>
 
-                          {isOverdue && (
+                          {isOverdue && dueDate && (
                             <p className="text-xs text-red-400 mt-2">
                               Overdue by {Math.ceil((Date.now() - dueDate.getTime()) / (1000 * 60 * 60 * 24))} days
                             </p>
@@ -135,9 +176,9 @@ export function TeamTasks({ activeTasks, completedTasks, isLoading }: TeamTasksP
                         </div>
 
                         <Avatar className="h-6 w-6 border border-[#314158]/50">
-                          <AvatarImage src={task.assigned_user?.avatar_url} />
+                          <AvatarImage src={task.assignedTo?.avatar_url} />
                           <AvatarFallback className="bg-[#6366F1]/20 text-[#7C86FF] text-xs">
-                            {task.assigned_user?.name?.charAt(0).toUpperCase() || '?'}
+                            {task.assignedTo?.name?.charAt(0).toUpperCase() || '?'}
                           </AvatarFallback>
                         </Avatar>
                       </div>

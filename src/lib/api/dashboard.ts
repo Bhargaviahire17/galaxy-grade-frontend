@@ -170,7 +170,61 @@ const unwrapResponse = <T>(response: any): T => {
   return response?.data ?? response;
 };
 
+export interface DashboardSummary {
+  starsGivenThisMonth: number;
+  starsGivenLastMonth: number;
+  activeMembers: number;
+  activeMembersLastMonth: number;
+  starsRemaining: number;
+  starsTotal: number;
+  pendingApprovalsCount: number;
+}
+
+export interface RecentActivityItem {
+  id: string;
+  type: 'star_given' | 'star_received' | 'task_completed' | 'level_up' | 'user_joined' | 'achievement';
+  message: string;
+  time: string;
+  userId?: string;
+}
+
 export const dashboardApi = {
+  /**
+   * Get dashboard summary KPIs (HEAD)
+   * GET /analytics/head-summary
+   */
+  async getDashboardSummary(): Promise<ApiResponse<DashboardSummary>> {
+    try {
+      const response = await api.get('/analytics/head-summary');
+      return { data: unwrapResponse<DashboardSummary>(response.data), error: null };
+    } catch (error: any) {
+      if (error.response?.status === 403 || error.response?.status === 404) {
+        console.warn('GET /analytics/head-summary not implemented yet');
+        return { data: null, error: null };
+      }
+      const message = error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+
+  /**
+   * Get recent activity feed (HEAD)
+   * GET /activity/head-recent
+   */
+  async getRecentActivity(limit = 10): Promise<ApiResponse<RecentActivityItem[]>> {
+    try {
+      const response = await api.get('/analytics/head-recent-activity', { params: { limit } });
+      return { data: unwrapResponse<RecentActivityItem[]>(response.data), error: null };
+    } catch (error: any) {
+      if (error.response?.status === 403 || error.response?.status === 404) {
+        console.warn('GET /analytics/head-recent-activity not implemented yet');
+        return { data: [], error: null };
+      }
+      const message = error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+
   /**
    * Get admin overview stats
    * GET /analytics/overview

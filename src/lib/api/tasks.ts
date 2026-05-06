@@ -201,11 +201,11 @@ export const tasksApi = {
 
   /**
    * Submit task for approval
-   * POST /tasks/:id/submit
+   * PATCH /tasks/:id/submit
    */
   async submitTask(id: string, submissionNote?: string): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.post(`/tasks/${id}/submit`, { submissionNote });
+      const response = await api.patch(`/tasks/${id}/submit`, { note: submissionNote });
       return { data: unwrapResponse<Task>(response.data), error: null };
     } catch (error: any) {
       const message = error.response?.data?.message || error.message;
@@ -215,11 +215,11 @@ export const tasksApi = {
 
   /**
    * Approve task
-   * POST /tasks/:id/approve
+   * PATCH /tasks/:id/approve
    */
   async approveTask(id: string): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.post(`/tasks/${id}/approve`);
+      const response = await api.patch(`/tasks/${id}/approve`);
       return { data: unwrapResponse<Task>(response.data), error: null };
     } catch (error: any) {
       const message = error.response?.data?.message || error.message;
@@ -229,11 +229,53 @@ export const tasksApi = {
 
   /**
    * Reject task
-   * POST /tasks/:id/reject
+   * PATCH /tasks/:id/reject
    */
   async rejectTask(id: string, reason: string): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.post(`/tasks/${id}/reject`, { reason });
+      const response = await api.patch(`/tasks/${id}/reject`, { rejectionReason: reason });
+      return { data: unwrapResponse<Task>(response.data), error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+
+  /**
+   * Reassign task (SUBMITTED → REASSIGNED)
+   * PATCH /tasks/:id/reassign
+   */
+  async reassignTask(id: string, feedbackNote: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${id}/reassign`, { feedbackNote });
+      return { data: unwrapResponse<Task>(response.data), error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+
+  /**
+   * Approve a self-initiated task proposal
+   * PATCH /tasks/:id/approve
+   */
+  async approveProposal(id: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${id}/approve`);
+      return { data: unwrapResponse<Task>(response.data), error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+
+  /**
+   * Reject a self-initiated task proposal
+   * PATCH /tasks/:id/reject
+   */
+  async rejectProposal(id: string, rejectionReason: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${id}/reject`, { rejectionReason });
       return { data: unwrapResponse<Task>(response.data), error: null };
     } catch (error: any) {
       const message = error.response?.data?.message || error.message;

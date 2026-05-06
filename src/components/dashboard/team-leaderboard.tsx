@@ -4,17 +4,19 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trophy, Zap, Star, Medal } from 'lucide-react';
+import { Trophy, Zap, Star, Medal, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { User } from '@/lib/types';
 
+interface TeamMember {
+  user: User;
+  xp: number;
+  tasksCompleted: number;
+  stars: number;
+}
+
 interface TeamLeaderboardProps {
-  members: Array<{
-    user: User;
-    xp: number;
-    tasksCompleted: number;
-    stars: number;
-  }>;
+  members: TeamMember[];
   isLoading: boolean;
 }
 
@@ -49,11 +51,16 @@ export function TeamLeaderboard({ members, isLoading }: TeamLeaderboardProps) {
     <Card className="glass-card rounded-2xl border-[#314158]/30">
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-lg font-semibold text-white font-[family-name:var(--font-orbitron)]">
-              Team Leaderboard
-            </CardTitle>
-            <p className="text-sm text-[#90A1B9] mt-1">Top performers this month</p>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-[#6366F1]/10 border border-[#6366F1]/30">
+              <Users className="h-5 w-5 text-[#7C86FF]" />
+            </div>
+            <div>
+              <CardTitle className="text-lg font-semibold text-white font-orbitron">
+                Team Roster
+              </CardTitle>
+              <p className="text-sm text-[#90A1B9] mt-0.5">Direct reports by XP</p>
+            </div>
           </div>
           <Trophy className="h-5 w-5 text-[#F59E0B]" />
         </div>
@@ -62,16 +69,18 @@ export function TeamLeaderboard({ members, isLoading }: TeamLeaderboardProps) {
         {topMembers.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <div className="w-12 h-12 rounded-full bg-[#6366F1]/10 flex items-center justify-center mb-3">
-              <Trophy className="h-6 w-6 text-[#6366F1]" />
+              <Users className="h-6 w-6 text-[#6366F1]" />
             </div>
-            <p className="text-white font-medium mb-1">No Data Yet</p>
-            <p className="text-sm text-[#90A1B9]">Team performance will appear here</p>
+            <p className="text-white font-medium mb-1">No Team Members</p>
+            <p className="text-sm text-[#90A1B9]">Team members will appear here</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {topMembers.map((member, index) => {
               const rankStyle = rankConfig[index] || rankConfig[2];
               const RankIcon = rankStyle.icon;
+              // Calculate level from XP (1000 XP per level)
+              const level = Math.floor(member.xp / 1000) + 1;
 
               return (
                 <div
@@ -79,24 +88,26 @@ export function TeamLeaderboard({ members, isLoading }: TeamLeaderboardProps) {
                   className={cn(
                     'flex items-center gap-3 p-3 rounded-xl',
                     'border border-[#314158]/30 bg-[#1E293B]/50',
+                    'hover:border-[#6366F1]/30 hover:bg-[#1E293B]/70',
+                    'transition-all duration-200',
                     index < 3 && 'border-[#6366F1]/20 bg-gradient-to-r from-[#6366F1]/5 to-transparent'
                   )}
                 >
                   <div className={cn(
-                    'flex items-center justify-center w-8 h-8 rounded-lg shrink-0',
+                    'flex items-center justify-center w-7 h-7 rounded-lg shrink-0',
                     index < 3 ? rankStyle.bg : 'bg-[#314158]/30',
                     index < 3 ? rankStyle.border : 'border border-[#314158]/50'
                   )}>
                     {index < 3 ? (
-                      <RankIcon className={cn('h-4 w-4', rankStyle.color)} />
+                      <RankIcon className={cn('h-3.5 w-3.5', rankStyle.color)} />
                     ) : (
-                      <span className="text-sm font-semibold text-[#90A1B9]">{index + 1}</span>
+                      <span className="text-xs font-semibold text-[#90A1B9]">{index + 1}</span>
                     )}
                   </div>
 
-                  <Avatar className="h-10 w-10 border-2 border-[#6366F1]/30">
+                  <Avatar className="h-9 w-9 border-2 border-[#6366F1]/30">
                     <AvatarImage src={member.user.avatar_url} />
-                    <AvatarFallback className="bg-[#6366F1]/20 text-[#7C86FF]">
+                    <AvatarFallback className="bg-[#6366F1]/20 text-[#7C86FF] text-xs font-medium">
                       {member.user.name?.charAt(0).toUpperCase() || '?'}
                     </AvatarFallback>
                   </Avatar>
@@ -106,19 +117,22 @@ export function TeamLeaderboard({ members, isLoading }: TeamLeaderboardProps) {
                       {member.user.name}
                     </p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <Badge variant="outline" className="text-xs text-[#7C86FF] border-[#7C86FF]/30 px-1.5 py-0">
-                        <Zap className="h-3 w-3 mr-1" />
-                        {member.xp.toLocaleString()}
-                      </Badge>
+                      <span className="text-xs text-[#7C86FF] font-medium">
+                        Level {level}
+                      </span>
+                      <span className="text-xs text-[#64748B]">•</span>
                       <span className="text-xs text-[#90A1B9]">
-                        {member.tasksCompleted} tasks
+                        {member.xp.toLocaleString()} XP
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 text-[#F59E0B]">
-                    <Star className="h-4 w-4 fill-current" />
-                    <span className="text-sm font-medium">{member.stars}</span>
+                  <div className="flex items-center gap-2 text-xs text-[#90A1B9]">
+                    <span className="hidden sm:inline">{member.tasksCompleted} completed</span>
+                    <span className="flex items-center gap-1 text-[#F59E0B]">
+                      <Star className="h-3.5 w-3.5 fill-current" />
+                      {member.stars}
+                    </span>
                   </div>
                 </div>
               );

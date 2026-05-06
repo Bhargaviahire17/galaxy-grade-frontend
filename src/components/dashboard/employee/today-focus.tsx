@@ -16,7 +16,7 @@ import {
   Circle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { Task, TaskStatus, TaskPriority } from '@/lib/types';
+import type { Task, TaskStatus } from '@/lib/types';
 import Link from 'next/link';
 
 interface TodayFocusProps {
@@ -27,64 +27,59 @@ interface TodayFocusProps {
 }
 
 const statusConfig: Record<TaskStatus, { label: string; color: string; bg: string; icon: React.ElementType }> = {
-  pending: {
-    label: 'Pending',
-    color: 'text-[#F59E0B]',
-    bg: 'bg-[#F59E0B]/10',
+  ASSIGNED: {
+    label: 'Assigned',
+    color: 'text-[#64748B]',
+    bg: 'bg-[#64748B]/10',
     icon: Circle,
   },
-  in_progress: {
+  IN_PROGRESS: {
     label: 'In Progress',
     color: 'text-[#6366F1]',
     bg: 'bg-[#6366F1]/10',
     icon: Clock,
   },
-  submitted: {
+  SUBMITTED: {
     label: 'Submitted',
     color: 'text-[#22C55E]',
     bg: 'bg-[#22C55E]/10',
     icon: CheckCircle2,
   },
-  approved: {
+  APPROVED: {
     label: 'Approved',
     color: 'text-[#10B981]',
     bg: 'bg-[#10B981]/10',
     icon: CheckCircle2,
   },
-  rejected: {
+  REJECTED: {
     label: 'Rejected',
     color: 'text-[#EF4444]',
     bg: 'bg-[#EF4444]/10',
     icon: AlertTriangle,
   },
+  REASSIGNED: {
+    label: 'Needs Revision',
+    color: 'text-[#F97316]',
+    bg: 'bg-[#F97316]/10',
+    icon: AlertTriangle,
+  },
+  PENDING_APPROVAL: {
+    label: 'Pending Approval',
+    color: 'text-[#EAB308]',
+    bg: 'bg-[#EAB308]/10',
+    icon: Clock,
+  },
 };
 
-const priorityConfig: Record<TaskPriority, { label: string; color: string; bg: string }> = {
-  low: {
-    label: 'Low',
-    color: 'text-[#62748E]',
-    bg: 'bg-[#62748E]/10',
-  },
-  medium: {
-    label: 'Medium',
-    color: 'text-[#6366F1]',
-    bg: 'bg-[#6366F1]/10',
-  },
-  high: {
-    label: 'High',
-    color: 'text-[#F59E0B]',
-    bg: 'bg-[#F59E0B]/10',
-  },
-  urgent: {
-    label: 'Urgent',
-    color: 'text-[#EF4444]',
-    bg: 'bg-[#EF4444]/10',
-  },
-};
+
 
 function TaskItem({ task, type }: { task: Task; type: 'due' | 'overdue' | 'priority' }) {
-  const status = statusConfig[task.status];
-  const priority = priorityConfig[task.priority];
+  const status = statusConfig[task.status] ?? {
+    label: task.status,
+    color: 'text-slate-300',
+    bg: 'bg-slate-500/10',
+    icon: Circle,
+  };
   const StatusIcon = status.icon;
 
   const typeConfig = {
@@ -113,9 +108,9 @@ function TaskItem({ task, type }: { task: Task; type: 'due' | 'overdue' | 'prior
           </h4>
           <Badge 
             variant="outline" 
-            className={cn('text-[10px] px-1.5 py-0 shrink-0', priority.color, priority.bg)}
+            className={cn('text-[10px] px-1.5 py-0 shrink-0', status.color, status.bg)}
           >
-            {priority.label}
+            {status.label}
           </Badge>
         </div>
         
@@ -127,8 +122,8 @@ function TaskItem({ task, type }: { task: Task; type: 'due' | 'overdue' | 'prior
           <span className="text-[#62748E]">•</span>
           <span className="text-xs text-[#62748E]">
             {type === 'overdue' 
-              ? `Due ${new Date(task.due_date).toLocaleDateString()}`
-              : `Due at ${new Date(task.due_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+              ? `Due ${task.deadline ? new Date(task.deadline).toLocaleDateString() : 'No deadline'}`
+              : `Due at ${task.deadline ? new Date(task.deadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'No deadline'}`
             }
           </span>
         </div>
@@ -227,20 +222,17 @@ export function TodayFocus({ dueToday, overdue, highPriority, isLoading = false 
                 </div>
               )}
 
-              {/* High Priority */}
+              {/* Priority Tasks (IN_PROGRESS, SUBMITTED, REASSIGNED, ASSIGNED) */}
               {highPriority.length > 0 && (
                 <div className="space-y-2">
                   <h3 className="text-xs font-semibold text-[#F59E0B] uppercase tracking-wider flex items-center gap-1">
                     <Flame className="h-3 w-3" />
-                    High Priority ({highPriority.length})
+                    Active Tasks ({highPriority.length})
                   </h3>
                   <div className="space-y-2">
-                    {highPriority
-                      .filter(t => t.status !== 'approved' && t.status !== 'submitted')
-                      .slice(0, 3)
-                      .map((task) => (
-                        <TaskItem key={task.id} task={task} type="priority" />
-                      ))}
+                    {highPriority.map((task) => (
+                      <TaskItem key={task.id} task={task} type="priority" />
+                    ))}
                   </div>
                 </div>
               )}
@@ -256,18 +248,18 @@ export function TodayFocus({ dueToday, overdue, highPriority, isLoading = false 
                     <CheckCircle2 className="h-8 w-8 text-[#6366F1]" />
                   </div>
                   <h3 className="text-lg font-semibold text-white mb-1">
-                    All Caught Up!
+                    All caught up
                   </h3>
                   <p className="text-sm text-[#90A1B9] max-w-xs">
-                    No urgent tasks right now. Check the Tasks page for your full workload.
+                    No urgent tasks right now. Check the Quest Log for your full workload.
                   </p>
-                  <Link href="/tasks">
+                  <Link href="/quest-log">
                     <Button 
                       variant="outline" 
                       size="sm" 
                       className="mt-4 border-[#314158]/50 text-[#90A1B9] hover:text-white"
                     >
-                      View All Tasks
+                      View Quest Log
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </Button>
                   </Link>

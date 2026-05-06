@@ -241,6 +241,8 @@ export interface UnifiedProfileResponse {
       inProgress: number;
       submitted: number;
       completed: number;
+      rejected: number;
+      revision: number;
     } | null;
     stars: {
       totalStars: number;

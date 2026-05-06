@@ -2,10 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Rocket, Star, ArrowRight } from 'lucide-react';
+import { Loader2, Rocket, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { LeaderboardEntry } from '@/lib/types';
 
@@ -49,15 +48,12 @@ export function TopExplorers({ entries, currentUserId, isLoading }: TopExplorers
           <Rocket className="h-5 w-5 text-[#6366F1]" />
           Top Explorers This Quarter
         </CardTitle>
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className="text-xs text-[#6366F1] hover:text-[#7C86FF] font-rajdhani"
+        <button
           onClick={() => router.push('/leaderboard')}
+          className="h-12 px-5 rounded-xl border border-[#7C5CFF]/40 text-[#C4B5FD] hover:bg-[#7C5CFF]/10 hover:border-[#7C5CFF] transition"
         >
-          Full Constellation
-          <ArrowRight className="h-3 w-3 ml-1" />
-        </Button>
+          View Full Leaderboard →
+        </button>
       </CardHeader>
       <CardContent>
         <div className="space-y-3">

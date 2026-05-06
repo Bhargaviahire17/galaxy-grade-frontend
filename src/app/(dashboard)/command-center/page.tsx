@@ -38,10 +38,6 @@ export default function CommandCenterPage() {
     }
   }, [canAccess, fetchStarLimits, fetchStarUsage]);
 
-  const headerDescription = canConfigure
-    ? 'Configure star limits and monitor usage across your organization'
-    : 'View star limits and usage data across your organization';
-
   if (isUserLoading) {
     return (
       <div className="space-y-6">
@@ -70,7 +66,7 @@ export default function CommandCenterPage() {
 
   return (
     <div className="space-y-6">
-      <DashboardHeader pageTitle="Command Center" description={headerDescription} />
+      <DashboardHeader pageTitle="Command Center" />
 
       {!canConfigure && (
         <Alert className="bg-blue-500/10 border-blue-500/20">

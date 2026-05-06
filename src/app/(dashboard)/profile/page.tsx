@@ -4,7 +4,6 @@ import { useProfileOptimized } from '@/hooks/useProfileOptimized';
 import { usePageHeader } from '@/hooks/use-page-header';
 import { AdminProfile } from '@/components/profile/AdminProfile';
 import { UserHeader } from '@/components/profile/UserHeader';
-import { LevelProgressOptimized } from '@/components/profile/LevelProgressOptimized';
 import { StatsGridOptimized } from '@/components/profile/StatsGridOptimized';
 import EmployeeSectionOptimized from '@/components/profile/sections/EmployeeSectionOptimized';
 import { LeadSection } from '@/components/profile/sections/LeadSection';
@@ -14,23 +13,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import type { UserRole, GradeLevel } from '@/lib/types';
 
-// HEAD profile — no gamification, unique personal data only
-function HeadProfile({ user, stats, isLoading }: {
-  user: ReturnType<typeof useProfileOptimized>['user'];
-  stats: ReturnType<typeof useProfileOptimized>['stats'];
-  isLoading: boolean;
-}) {
-  if (!user) return null;
-  return (
-    <>
-      <UserHeader user={{ ...user, role: user.role as UserRole, isActive: user.isActive, isFirstLogin: user.isFirstLogin }} />
-      <HeadSection profile={user} stats={stats} isLoading={isLoading} />
-    </>
-  );
-}
-
-// LEAD / EMPLOYEE profile — gamified
-function UserProfile({ user, stats, isLoading }: {
+// HEAD profile — no gamification
+function HeadProfile({ user, isLoading }: {
   user: ReturnType<typeof useProfileOptimized>['user'];
   stats: ReturnType<typeof useProfileOptimized>['stats'];
   isLoading: boolean;
@@ -44,18 +28,54 @@ function UserProfile({ user, stats, isLoading }: {
           role: user.role as UserRole,
           isActive: user.isActive,
           isFirstLogin: user.isFirstLogin,
-          xp: stats?.level?.xp ?? 0,
-          level: stats?.level?.level ?? 1,
-          grade: stats?.level?.grade as GradeLevel ?? 'Nebula',
+          orgUnit: user.orgUnit,
+          createdAt: user.createdAt,
         }}
       />
-      <LevelProgressOptimized stats={stats} />
-      <StatsGridOptimized stats={stats} isLoading={isLoading} />
+      <HeadSection profile={user} isLoading={isLoading} />
+    </>
+  );
+}
+
+// LEAD / EMPLOYEE profile — gamified with real progression
+function UserProfile({ user, stats, isLoading }: {
+  user: ReturnType<typeof useProfileOptimized>['user'];
+  stats: ReturnType<typeof useProfileOptimized>['stats'];
+  isLoading: boolean;
+}) {
+  if (!user) return null;
+
+  const level = stats?.level;
+  const isEmployee = user.role === 'EMPLOYEE';
+
+  return (
+    <>
+      {/* 1. PROFILE HEADER — avatar, name, email, role, level, XP progress */}
+      <UserHeader
+        user={{
+          ...user,
+          role: user.role as UserRole,
+          isActive: user.isActive,
+          isFirstLogin: user.isFirstLogin,
+          orgUnit: user.orgUnit,
+          createdAt: user.createdAt,
+          xp: level?.xp ?? 0,
+          level: level?.level ?? 1,
+          grade: (level?.grade as GradeLevel) ?? 'Nebula',
+          xpToNext: level?.xpToNext ?? 0,
+          progress: level?.progress ?? 0,
+        }}
+      />
+
+      {/* 2. STAR REWARDS SECTION — only for employees */}
+      {isEmployee && <StatsGridOptimized stats={stats} isLoading={isLoading} />}
+
+      {/* 3. ROLE-SPECIFIC SECTIONS */}
       {user.role === 'LEAD' ? (
         <LeadSection />
-      ) : (
+      ) : user.role === 'EMPLOYEE' ? (
         <EmployeeSectionOptimized stats={stats} />
-      )}
+      ) : null}
     </>
   );
 }
@@ -84,9 +104,11 @@ export default function ProfilePage() {
   if (isLoading && !user) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-32 bg-[#1E293B]/60 rounded-2xl" />
-        <Skeleton className="h-24 bg-[#1E293B]/60 rounded-2xl" />
+        <Skeleton className="h-36 bg-[#1E293B]/60 rounded-2xl" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-20 bg-[#1E293B]/60 rounded-2xl" />)}
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-20 bg-[#1E293B]/60 rounded-2xl" />)}
         </div>
       </div>
@@ -98,7 +120,7 @@ export default function ProfilePage() {
   const role = user.role as UserRole;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {role === 'SUPER_ADMIN' ? (
         <SuperAdminProfile />
       ) : role === 'ADMIN' ? (
