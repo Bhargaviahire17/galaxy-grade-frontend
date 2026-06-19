@@ -7,15 +7,14 @@ import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { AccessDenied } from '@/components/auth/access-denied';
 import { cn } from '@/lib/utils';
 import {
-  Users, Star, CheckCircle, AlertTriangle,
-  AlertCircle, RefreshCw, Building2, Crown,
-  UserCheck, UserCog, Activity, Clock,
+  Users, Star, CheckCircle,
+  RefreshCw, Building2, Crown,
+  UserCheck, UserCog, Activity,
   TrendingUp, TrendingDown,
-  PauseCircle, Shield,
+  Shield,
   Globe,
 } from 'lucide-react';
-import type { AdminDashboardPayload, StarLimitStatus, TopPerformer, LowActivityUser, OverdueTask } from '@/services/dashboard.service';
-import { safeAlerts } from '@/lib/safe-data';
+import type { AdminDashboardPayload, TopPerformer, LowActivityUser } from '@/services/dashboard.service';
 import { AsyncBoundary } from '@/components/ui/async-boundary';
 
 
@@ -38,125 +37,8 @@ function formatNumber(num: number): string {
   return num.toLocaleString();
 }
 
-function getRoleColor(role: string): string {
-  switch (role) {
-    case 'ADMIN': return 'text-[#EF4444]';
-    case 'HEAD': return 'text-[#F59E0B]';
-    case 'LEAD': return 'text-[#6366F1]';
-    case 'EMPLOYEE': return 'text-[#22C55E]';
-    default: return 'text-[#90A1B9]';
-  }
-}
-
-function getRoleBg(role: string): string {
-  switch (role) {
-    case 'ADMIN': return 'bg-[#EF4444]/10';
-    case 'HEAD': return 'bg-[#F59E0B]/10';
-    case 'LEAD': return 'bg-[#6366F1]/10';
-    case 'EMPLOYEE': return 'bg-[#22C55E]/10';
-    default: return 'bg-[#90A1B9]/10';
-  }
-}
-
 // ─── Shared Card Style ──────────────────────────────────────────────────────
 const CARD_STYLE = 'bg-[#0B1120]/60 border border-[#314158]/60 backdrop-blur-sm rounded-xl transition-all duration-500 hover:border-[#6366F1]/40 hover:shadow-[0_20px_60px_rgba(0,0,0,0.5),0_0_100px_rgba(99,102,241,0.2)]';
-
-// ─── Star Limit Progress Bar ─────────────────────────────────────────────────
-
-interface StarLimitBarProps {
-  role: string;
-  used: number;
-  total: number;
-  percentage: number;
-  isNearLimit: boolean;
-  isOverLimit: boolean;
-}
-
-function StarLimitBar({ role, used, total, percentage, isNearLimit, isOverLimit }: StarLimitBarProps) {
-  const pct = Math.min(percentage, 100);
-  
-  const getBarColor = () => {
-    if (isOverLimit) return 'bg-[#EF4444]';
-    if (isNearLimit) return 'bg-[#F59E0B]';
-    if (pct >= 50) return 'bg-[#6366F1]';
-    return 'bg-[#22C55E]';
-  };
-
-  const getTextColor = () => {
-    if (isOverLimit) return 'text-[#EF4444]';
-    if (isNearLimit) return 'text-[#F59E0B]';
-    return 'text-[#90A1B9]';
-  };
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-[#90A1B9] font-medium">{role}</span>
-        <span className={cn('font-semibold', getTextColor())}>
-          {used} / {total} ({pct.toFixed(1)}%)
-          {isOverLimit && <span className="ml-1 text-[#EF4444]">⚠ Over</span>}
-          {isNearLimit && !isOverLimit && <span className="ml-1 text-[#F59E0B]">⚠ Near</span>}
-        </span>
-      </div>
-      <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-        <div
-          className={cn('h-full rounded-full transition-all duration-500', getBarColor())}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-// ─── Alert Card ──────────────────────────────────────────────────────────────
-
-function AlertCard({
-  title,
-  count,
-  icon: Icon,
-  color,
-  items,
-  emptyMessage,
-}: {
-  title: string;
-  count: number;
-  icon: React.ComponentType<{ className?: string }>;
-  color: string;
-  items: Array<{ id: string; name: string; email?: string; extra?: string }>;
-  emptyMessage: string;
-}) {
-  const hasItems = items.length > 0;
-
-  return (
-    <div className={cn(CARD_STYLE, 'p-4')}>
-      <div className="flex items-center gap-2 mb-3">
-        <Icon className={cn('h-4 w-4', color)} />
-        <h4 className="text-sm font-medium text-white">{title}</h4>
-        <span className={cn('ml-auto text-xs px-2 py-0.5 rounded-full', hasItems ? color.replace('text-', 'bg-').replace(']', ']/20') : 'bg-[#1E293B]', hasItems ? color : 'text-[#62748E]')}>
-          {count}
-        </span>
-      </div>
-      {hasItems ? (
-        <ul className="space-y-1.5 max-h-24 overflow-y-auto">
-          {items.slice(0, 5).map((item) => (
-            <li key={item.id} className="flex items-center justify-between text-xs">
-              <div className="min-w-0">
-                <p className="text-[#90A1B9] truncate">{item.name}</p>
-                {item.email && <p className="text-[#62748E] truncate">{item.email}</p>}
-              </div>
-              {item.extra && <span className={cn('shrink-0', color)}>{item.extra}</span>}
-            </li>
-          ))}
-          {items.length > 5 && (
-            <li className="text-xs text-[#62748E] text-center pt-1">+{items.length - 5} more</li>
-          )}
-        </ul>
-      ) : (
-        <p className="text-xs text-[#62748E] italic">{emptyMessage}</p>
-      )}
-    </div>
-  );
-}
 
 // ─── Top Performer Card ──────────────────────────────────────────────────────
 
@@ -203,7 +85,7 @@ function ActivityIcon({ action }: { action: string }) {
   if (action === 'CREATE_USER') return <UserCheck className="h-3.5 w-3.5 text-[#6366F1]" />;
   if (action === 'ASSIGN_TASK') return <CheckCircle className="h-3.5 w-3.5 text-[#F59E0B]" />;
   if (action === 'AWARD_STAR') return <Star className="h-3.5 w-3.5 text-[#C27AFF]" />;
-  if (action === 'DELETE') return <AlertTriangle className="h-3.5 w-3.5 text-[#EF4444]" />;
+  if (action === 'DELETE') return <Shield className="h-3.5 w-3.5 text-[#EF4444]" />;
   return <Activity className="h-3.5 w-3.5 text-[#90A1B9]" />;
 }
 
@@ -265,7 +147,7 @@ function QuickActions() {
 
 export function AdminDashboard() {
   const { user, isLoading: isUserLoading } = useAuth();
-  const { data, loading, error, refetch, lastUpdated, isAutoRefreshEnabled, toggleAutoRefresh } = useAdminDashboard();
+  const { data, loading, error, refetch, isAutoRefreshEnabled, toggleAutoRefresh } = useAdminDashboard();
 
   if (user && !['ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
     return (
@@ -316,123 +198,13 @@ export function AdminDashboard() {
 // ─── Dashboard Content ───────────────────────────────────────────────────────
 
 function AdminDashboardContent({ data }: { data: AdminDashboardPayload }) {
-  const alerts = safeAlerts(data);
-
   return (
     <div className="space-y-6">
 
       {/* ── QUICK ACTIONS ── */}
       <QuickActions />
 
-      {/* ── MAIN DASHBOARD GRID ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        
-        {/* Alerts Panel */}
-        <div className={cn(CARD_STYLE, 'lg:col-span-2 p-4')}>
-          <div className="flex items-center gap-2 mb-4">
-            <Shield className="h-5 w-5 text-[#EF4444]" />
-            <h3 className="text-white font-semibold">System Alerts</h3>
-            <span className="ml-auto text-xs text-[#62748E]">
-              {alerts.usersExceedingLimits.length + alerts.usersNearLimits.length + (alerts.overdueTasksCount > 0 ? 1 : 0) + (alerts.inactiveUsersCount > 0 ? 1 : 0)} active
-            </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <AlertCard
-              title="Users Over Limit"
-              count={alerts.usersExceedingLimits.length}
-              icon={AlertTriangle}
-              color="text-[#EF4444]"
-              items={alerts.usersExceedingLimits.map(u => ({
-                id: u.id,
-                name: u.name,
-                email: u.email,
-                extra: `${u.used}/${u.limit}`,
-              }))}
-              emptyMessage="No users exceeding star limits"
-            />
-            <AlertCard
-              title="Near Limit (80%+)"
-              count={alerts.usersNearLimits.length}
-              icon={Clock}
-              color="text-[#F59E0B]"
-              items={alerts.usersNearLimits.map(u => ({
-                id: u.id,
-                name: u.name,
-                email: u.email,
-                extra: `${u.percentage.toFixed(0)}%`,
-              }))}
-              emptyMessage="No users near star limits"
-            />
-            <AlertCard
-              title="Overdue Tasks"
-              count={alerts.overdueTasksCount}
-              icon={AlertCircle}
-              color="text-[#EF4444]"
-              items={alerts.overdueTasks.slice(0, 5).map((t: OverdueTask) => ({
-                id: t.id,
-                name: t.title,
-                extra: `${t.daysOverdue}d overdue`,
-              }))}
-              emptyMessage="No overdue tasks"
-            />
-            <AlertCard
-              title="Inactive Users"
-              count={alerts.inactiveUsersCount}
-              icon={PauseCircle}
-              color="text-[#62748E]"
-              items={[]}
-              emptyMessage={alerts.inactiveUsersCount > 0 ? `${alerts.inactiveUsersCount} users inactive` : "All users active"}
-            />
-          </div>
-        </div>
-
-        {/* Star Limit Status */}
-        <div className={cn(CARD_STYLE, 'p-4')}>
-          <div className="flex items-center gap-2 mb-4">
-            <Star className="h-5 w-5 text-[#C27AFF]" />
-            <h3 className="text-white font-semibold">Star Limits</h3>
-            {data.quarterInfo && (
-              <span className="ml-auto text-xs text-[#62748E]">Q{Math.floor(new Date(data.quarterInfo.startDate).getMonth() / 3) + 1}</span>
-            )}
-          </div>
-          <div className="space-y-4">
-            {data.starLimits.length > 0 ? (
-              data.starLimits.map((limit: StarLimitStatus) => (
-                <StarLimitBar
-                  key={limit.role}
-                  role={limit.role}
-                  used={limit.used}
-                  total={limit.total}
-                  percentage={limit.percentage}
-                  isNearLimit={limit.isNearLimit}
-                  isOverLimit={limit.isOverLimit}
-                />
-              ))
-            ) : (
-              <p className="text-xs text-[#62748E]">No star limits configured</p>
-            )}
-          </div>
-          {data.starLimits.some((l: StarLimitStatus) => l.userUsage.some(u => u.isOverLimit || u.isNearLimit)) && (
-            <div className="mt-4 pt-3 border-t border-white/10">
-              <p className="text-xs text-[#62748E] mb-2">Users with warnings:</p>
-              <div className="space-y-1 max-h-24 overflow-y-auto">
-                {data.starLimits.flatMap((l: StarLimitStatus) => 
-                  l.userUsage.filter(u => u.isOverLimit || u.isNearLimit).map(u => (
-                    <div key={u.id} className="flex items-center justify-between text-xs">
-                      <span className="text-[#90A1B9] truncate">{u.name}</span>
-                      <span className={u.isOverLimit ? 'text-[#EF4444]' : 'text-[#F59E0B]'}>
-                        {u.used}/{u.limit}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── SECONDARY GRID ── */}
+      {/* ── MAIN GRID ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         
         {/* Organization Snapshot */}
@@ -443,7 +215,7 @@ function AdminDashboardContent({ data }: { data: AdminDashboardPayload }) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { label: 'Teams', value: data.orgStats.teams, icon: Building2 },
+              { label: 'Total Users', value: data.totalUsers, icon: Users },
               { label: 'Heads', value: data.orgStats.heads, icon: Shield },
               { label: 'Leads', value: data.orgStats.leads, icon: UserCog },
               { label: 'Employees', value: data.orgStats.employees, icon: Users },

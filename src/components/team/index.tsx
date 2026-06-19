@@ -15,6 +15,7 @@ import {
   UserCog,
   User,
   Crown,
+  Building2,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { TeamMember, LeadWithTeam } from '@/lib/api/team';
@@ -192,6 +193,144 @@ export function LeadCard({ lead }: LeadCardProps) {
         </CardContent>
       )}
     </Card>
+  );
+}
+
+// ─── ManagerCard ────────────────────────────────────────────────────────────
+
+interface ManagerCardProps {
+  manager: TeamMember & { orgUnit?: { name: string; type: string } | null };
+}
+
+export function ManagerCard({ manager }: ManagerCardProps) {
+  const initials = manager.name
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+
+  const roleLabel = ROLE_CONFIG[manager.role]?.label ?? manager.role;
+  const roleColor = ROLE_CONFIG[manager.role]?.color ?? 'text-[#90A1B9]';
+  const roleBg = ROLE_CONFIG[manager.role]?.bg ?? 'bg-[#90A1B9]/10';
+  const RoleIcon = ROLE_CONFIG[manager.role]?.icon ?? User;
+
+  return (
+    <div className="relative rounded-2xl border border-[#6366F1]/30 bg-gradient-to-br from-[#0B1120]/80 via-[#0F172A]/60 to-[#0B1120]/80 p-5 overflow-hidden group hover:border-[#6366F1]/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(99,102,241,0.12)]">
+      {/* Glow accent */}
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#6366F1]/50 to-transparent" />
+
+      <div className="flex items-start gap-4">
+        <div className="relative shrink-0">
+          <Avatar className="h-16 w-16 border-2 border-[#6366F1]/40">
+            <AvatarFallback className="text-lg font-bold text-[#6366F1] bg-[#6366F1]/10">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+          <div className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-[#6366F1]/20 border border-[#6366F1]/40 flex items-center justify-center">
+            <Crown className="h-2.5 w-2.5 text-[#6366F1]" />
+          </div>
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-white font-bold text-base">{manager.name}</p>
+            <Badge variant="outline" className={cn('text-xs border-0 px-2 py-0', roleBg, roleColor)}>
+              <RoleIcon className="h-3 w-3 mr-1" />
+              {roleLabel}
+            </Badge>
+          </div>
+
+          <div className="flex items-center gap-1.5 mt-1">
+            <Mail className="h-3.5 w-3.5 text-[#62748E] shrink-0" />
+            <span className="text-[#62748E] text-sm truncate">{manager.email}</span>
+          </div>
+
+          {(manager as any).orgUnit?.name && (
+            <div className="flex items-center gap-1.5 mt-1">
+              <Building2 className="h-3.5 w-3.5 text-[#62748E] shrink-0" />
+              <span className="text-[#62748E] text-sm">{(manager as any).orgUnit.name}</span>
+            </div>
+          )}
+
+          {manager.progress && (
+            <div className="flex items-center gap-4 mt-3">
+              <div className="flex items-center gap-1.5">
+                <div className="h-6 w-6 rounded-lg bg-[#6366F1]/10 flex items-center justify-center">
+                  <Zap className="h-3.5 w-3.5 text-[#6366F1]" />
+                </div>
+                <div>
+                  <p className="text-white font-semibold text-sm leading-none">
+                    {manager.progress.totalXP.toLocaleString()}
+                  </p>
+                  <p className="text-[#62748E] text-xs">XP</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="h-6 w-6 rounded-lg bg-[#F59E0B]/10 flex items-center justify-center">
+                  <Star className="h-3.5 w-3.5 text-[#F59E0B]" />
+                </div>
+                <div>
+                  <p className="text-white font-semibold text-sm leading-none">
+                    Level {manager.progress.level}
+                  </p>
+                  <p className="text-[#62748E] text-xs">Rank</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4 pt-3 border-t border-[#314158]/30">
+        <span className="text-xs text-[#62748E] uppercase tracking-widest">Reports To</span>
+      </div>
+    </div>
+  );
+}
+
+// ─── TeammateCard ────────────────────────────────────────────────────────────
+
+export function TeammateCard({ member }: { member: TeamMember }) {
+  const cfg = ROLE_CONFIG[member.role] ?? ROLE_CONFIG.EMPLOYEE;
+  const Icon = cfg.icon;
+  const initials = member.name
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-[#314158]/30 bg-[#0B1120]/60 p-4 hover:border-[#6366F1]/30 hover:bg-[#0B1120]/80 hover:shadow-[0_4px_20px_rgba(99,102,241,0.08)] transition-all duration-200">
+      <Avatar className={cn('h-10 w-10 border-2 shrink-0', cfg.border)}>
+        <AvatarFallback className={cn('text-sm font-semibold', cfg.color, cfg.bg)}>
+          {initials}
+        </AvatarFallback>
+      </Avatar>
+
+      <div className="flex-1 min-w-0">
+        <p className="text-white font-semibold text-sm truncate">{member.name}</p>
+        <div className="flex items-center gap-1 mt-0.5">
+          <Icon className={cn('h-3 w-3 shrink-0', cfg.color)} />
+          <span className={cn('text-xs', cfg.color)}>{cfg.label}</span>
+        </div>
+      </div>
+
+      {member.progress && (
+        <div className="flex flex-col items-end gap-1 shrink-0">
+          <div className="flex items-center gap-1 text-xs">
+            <Zap className="h-3 w-3 text-[#6366F1]" />
+            <span className="text-white font-medium">{member.progress.totalXP.toLocaleString()}</span>
+            <span className="text-[#62748E]">XP</span>
+          </div>
+          <div className="flex items-center gap-1 text-xs">
+            <Star className="h-3 w-3 text-[#F59E0B]" />
+            <span className="text-[#62748E]">Lv {member.progress.level}</span>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

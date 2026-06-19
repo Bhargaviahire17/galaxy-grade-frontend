@@ -56,7 +56,7 @@ export function StatCard({
 
   if (isLoading) {
     return (
-      <Card className={cn('rounded-2xl border border-white/10 bg-[#0B1120]/80 backdrop-blur-lg overflow-hidden h-[140px]', className)}>
+      <Card className={cn('rounded-3xl border border-white/10 bg-[#0B1120]/80 backdrop-blur-xl overflow-hidden h-[140px]', className)}>
         <CardContent className="p-6 h-full">
           <div className="flex items-start justify-between h-full">
             <div className="flex flex-col justify-between h-full flex-1">
@@ -85,7 +85,7 @@ export function StatCard({
   const TrendIcon = getTrendIcon();
 
   return (
-    <Card className={cn('rounded-2xl border border-white/10 bg-[#0B1120]/80 backdrop-blur-lg overflow-hidden hover:border-white/20 transition-colors group relative h-[140px]', className)}>
+    <Card className={cn('rounded-3xl border border-white/10 bg-[#0B1120]/80 backdrop-blur-xl overflow-hidden transition-all duration-300 hover:border-primary/40 hover:shadow-[0_0_30px_rgba(99,102,241,0.18)] hover:bg-primary/5 group cursor-default relative h-[140px]', className)}>
       <CardContent className="p-6 h-full">
         <div className="flex items-start justify-between h-full">
           <div className="flex flex-col justify-between h-full min-w-0 flex-1">

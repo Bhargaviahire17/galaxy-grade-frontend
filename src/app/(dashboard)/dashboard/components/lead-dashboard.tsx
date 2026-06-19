@@ -1,143 +1,149 @@
 'use client';
 
+import useSWR from 'swr';
+import { mutate } from 'swr';
 import { useAuth } from '@/stores/auth.store';
-import { useLeadAnalytics, usePendingApprovals, useTeamTasks } from '@/hooks/useLeadDashboard';
-import { useTeamLeaderboard } from '@/hooks/useTeamLeaderboard';
+import { useLeadDashboard, usePendingApprovals, LEAD_DASHBOARD_KEY, PENDING_APPROVALS_KEY, TEAM_TASKS_KEY } from '@/hooks/useLeadDashboard';
+import { useSocketNotifications } from '@/hooks/use-socket-notifications';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { PendingApprovals } from '@/components/dashboard/pending-approvals';
-import { TeamTasks } from '@/components/dashboard/team-tasks';
 import { TeamLeaderboard } from '@/components/dashboard/team-leaderboard';
 import { QuickActions } from '@/components/dashboard/quick-actions';
-import { ActivitySquare, CheckCircle2, Users, Zap } from 'lucide-react';
+import { MyTasksCard } from '@/components/dashboard/my-tasks-card';
 import { AccessDenied } from '@/components/auth/access-denied';
+import { StarCapacityCard } from '@/components/dashboard/star-capacity-card';
+import { Users, Zap, Inbox, ClipboardList } from 'lucide-react';
+import { tasksApi } from '@/lib/api/tasks';
+import type { Task } from '@/lib/types';
+import { useMemo } from 'react';
+
+const REALTIME_EVENTS = new Set([
+  'TASK_ASSIGNED', 'TASK_APPROVED', 'TASK_REJECTED', 'TASK_COMPLETED',
+  'XP_UPDATED', 'STAR_AWARDED', 'USER_ADDED', 'USER_REMOVED',
+]);
 
 export function LeadDashboard() {
-  const { user, isLoading: isUserLoading } = useAuth();
-  const { analytics, isLoading: isAnalyticsLoading, error } = useLeadAnalytics();
+  const { user } = useAuth();
+  const { data, isLoading } = useLeadDashboard();
+  const { pendingTasks, isLoading: isPendingLoading, approveTask, rejectTask, reviseTask } = usePendingApprovals();
 
-  // 🛡️ ENFORCE SECURITY
+  // My personal tasks (assigned TO the lead)
+  const { data: myTasksRaw, isLoading: myTasksLoading } = useSWR(
+    user ? 'lead-dashboard-my-tasks' : null,
+    async () => {
+      const res = await tasksApi.getMyTasks();
+      if (res.error) throw new Error(res.error);
+      const envelope = res.data as any;
+      const paginated = envelope?.data ?? envelope;
+      const tasks = Array.isArray(paginated) ? paginated : (paginated?.data ?? paginated);
+      const all: Task[] = Array.isArray(tasks) ? tasks : [];
+      return all;
+    },
+    { revalidateOnFocus: false, dedupingInterval: 30000 }
+  );
+  const myTasks: Task[] = Array.isArray(myTasksRaw) ? myTasksRaw : [];
+
+  // Derive my tasks summary from live task list
+  const myTasksSummary = useMemo(() => {
+    const now = Date.now();
+    return {
+      active: myTasks.filter(t => ['ASSIGNED', 'IN_PROGRESS'].includes(t.status)).length,
+      pendingReview: myTasks.filter(t => t.status === 'SUBMITTED').length,
+      due: myTasks.filter(t => {
+        if (!t.deadline) return false;
+        const diff = new Date(t.deadline).getTime() - now;
+        return diff > 0 && diff < 3 * 24 * 60 * 60 * 1000 && !['APPROVED', 'REJECTED'].includes(t.status);
+      }).length,
+      completed: myTasks.filter(t => t.status === 'APPROVED').length,
+      total: myTasks.length,
+    };
+  }, [myTasks]);
+
+  // Real-time: revalidate all lead caches on relevant socket events
+  useSocketNotifications({
+    onNotification: (notification) => {
+      if (!REALTIME_EVENTS.has(notification.type as string)) return;
+      mutate(LEAD_DASHBOARD_KEY);
+      mutate(PENDING_APPROVALS_KEY);
+      mutate(TEAM_TASKS_KEY);
+      mutate('lead-dashboard-my-tasks');
+    },
+  });
+
   const allowedRoles: string[] = ['LEAD', 'HEAD', 'ADMIN', 'SUPER_ADMIN'];
   if (user && !allowedRoles.includes(user.role)) {
-    return <AccessDenied
-      title="Restricted Access"
-      description="Mission Control access is reserved for Mission Leads and Galaxy Controllers."
-    />;
-  }
-  const { pendingTasks, isLoading: isPendingLoading, approveTask, rejectTask, reviseTask } = usePendingApprovals();
-  const { allTasks, isLoading: isTasksLoading } = useTeamTasks();
-  const { data: leaderboard, loading: isLeaderboardLoading, error: leaderboardError } = useTeamLeaderboard();
-
-  // Transform leaderboard data for team leaderboard
-  const teamMembers = leaderboard.map(entry => ({
-    user: entry.user,
-    xp: entry.xp,
-    tasksCompleted: entry.tasksCompleted,
-    stars: entry.stars,
-  }));
-
-  if (error) {
-    console.error('Dashboard error:', error);
+    return (
+      <AccessDenied
+        title="Restricted Access"
+        description="Mission Control access is reserved for Mission Leads and Galaxy Controllers."
+      />
+    );
   }
 
-  const safeAnalytics = analytics ?? {
-    activeTasks: 0,
-    pendingApprovals: 0,
-    teamXp: 0,
-    completedTasks: 0,
-    teamMembers: 0,
-  };
+  const { summary, roster } = data;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <DashboardHeader pageTitle="Mission Control" />
 
-      {/* Main Content */}
-      <div className="space-y-6">
-        {/* Top Metrics Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="Active Tasks"
-            value={safeAnalytics.activeTasks}
-            subtitle="Currently being worked on"
-            icon={ActivitySquare}
-            variant="primary"
-            isLoading={isAnalyticsLoading}
-          />
-          <StatCard
-            title="Pending Reviews"
-            value={safeAnalytics.pendingApprovals}
-            subtitle="Awaiting your decision"
-            icon={CheckCircle2}
-            variant="accent"
-            isLoading={isAnalyticsLoading}
-          />
-          <StatCard
-            title="Team XP"
-            value={safeAnalytics.teamXp.toLocaleString()}
-            subtitle="Across your entire team"
-            icon={Zap}
-            variant="gold"
-            isLoading={isAnalyticsLoading}
-          />
-          <StatCard
-            title="Completed Tasks"
-            value={safeAnalytics.completedTasks}
-            subtitle="Successfully completed missions"
-            icon={CheckCircle2}
-            variant="pink"
-            isLoading={isAnalyticsLoading}
-          />
-        </div>
-
-        {/* Main Dashboard Grid */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          {/* Left Column - Pending Approvals (Takes 2 cols on xl) */}
-          <div className="xl:col-span-2 space-y-6">
-            <PendingApprovals
-              pendingTasks={pendingTasks}
-              isLoading={isPendingLoading}
-              onApprove={approveTask}
-              onReject={rejectTask}
-              onRevise={reviseTask}
-            />
-
-            <TeamTasks
-              tasks={allTasks}
-              isLoading={isTasksLoading}
-              currentLeadId={user?.id}
-            />
-          </div>
-
-          {/* Right Column - Leaderboard & Quick Actions */}
-          <div className="space-y-6">
-            <QuickActions
-              pendingApprovalsCount={pendingTasks.length}
-            />
-
-            <TeamLeaderboard
-              members={teamMembers}
-              isLoading={isLeaderboardLoading}
-            />
-
-            {/* Team Members Count Card */}
-            <div className="bg-[#0B1120]/60 border border-[#314158]/60 backdrop-blur-sm rounded-xl p-6 transition-all duration-500 hover:border-[#6366F1]/40 hover:shadow-[0_20px_60px_rgba(0,0,0,0.5),0_0_100px_rgba(99,102,241,0.2)]">
-              <div className="flex items-center gap-4">
-                <div className="p-3 rounded-xl bg-[#6366F1]/10 border border-[#6366F1]/20">
-                  <Users className="h-6 w-6 text-[#7C86FF]" />
-                </div>
-                <div>
-                  <p className="text-sm text-[#90A1B9]">Team Members</p>
-                  <p className="text-2xl font-bold text-white font-orbitron">
-                    {isAnalyticsLoading ? '-' : safeAnalytics.teamMembers}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* ── SECTION 1: TOP SUMMARY CARDS ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <StatCard
+          title="My Pending Tasks"
+          value={summary.myPendingTasks}
+          subtitle="Tasks assigned to you"
+          icon={ClipboardList}
+          variant="pink"
+          isLoading={isLoading}
+        />
+        <StatCard
+          title="Pending Reviews"
+          value={summary.pendingReviews}
+          subtitle="Awaiting your decision"
+          icon={Inbox}
+          variant="accent"
+          isLoading={isLoading}
+        />
+        <StatCard
+          title="Team Members"
+          value={summary.teamMembers}
+          subtitle="Direct reports"
+          icon={Users}
+          variant="primary"
+          isLoading={isLoading}
+        />
+        <StatCard
+          title="Team XP"
+          value={summary.teamXP.toLocaleString()}
+          subtitle="Combined team experience"
+          icon={Zap}
+          variant="gold"
+          isLoading={isLoading}
+        />
+        <StarCapacityCard variant="compact" />
       </div>
 
+      {/* ── SECTION 2: QUICK ACTIONS + TEAM ROSTER ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <QuickActions />
+        <TeamLeaderboard members={roster} isLoading={isLoading} />
+      </div>
+
+      {/* ── SECTION 3: MY TASKS + TEAM APPROVALS ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <MyTasksCard
+          data={myTasksSummary}
+          isLoading={myTasksLoading}
+        />
+        <PendingApprovals
+          pendingTasks={pendingTasks}
+          isLoading={isPendingLoading}
+          onApprove={approveTask}
+          onReject={rejectTask}
+          onRevise={reviseTask}
+        />
+      </div>
     </div>
   );
 }

@@ -35,14 +35,22 @@ function TenantDetailPageContent() {
 
   const handleSuspend = async () => {
     const result = await suspendTenant(tenantId);
-    if (result.success) toast.success('Organization suspended');
-    else toast.error(result.error || 'Failed to suspend organization');
+    if (result.success) {
+      toast.success('Organization suspended');
+      await refresh();
+    } else {
+      toast.error(result.error || 'Failed to suspend organization');
+    }
   };
 
   const handleActivate = async () => {
     const result = await activateTenant(tenantId);
-    if (result.success) toast.success('Organization activated');
-    else toast.error(result.error || 'Failed to activate organization');
+    if (result.success) {
+      toast.success('Organization activated');
+      await refresh();
+    } else {
+      toast.error(result.error || 'Failed to activate organization');
+    }
   };
 
   const handleDelete = async () => {

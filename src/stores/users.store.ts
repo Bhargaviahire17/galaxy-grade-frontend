@@ -52,7 +52,6 @@ interface UsersState {
   createUser: (data: CreateUserDto) => Promise<{ success: boolean; error?: string; tempPassword?: string; name?: string; email?: string }>;
   updateUser: (id: string, data: UpdateUserDto) => Promise<{ success: boolean; error?: string }>;
   toggleUserStatus: (id: string, isActive: boolean) => Promise<{ success: boolean; error?: string }>;
-  resetUserPassword: (id: string) => Promise<{ success: boolean; error?: string; tempPassword?: string }>;
   assignManager: (userId: string, managerId: string | null) => Promise<{ success: boolean; error?: string }>;
   
   // Actions - Filters & Sorting
@@ -339,28 +338,6 @@ export const useUsersStore = create<UsersState>()((set, get) => ({
     }
   },
 
-  resetUserPassword: async (id: string) => {
-    set({ isMutating: true, error: null });
-    
-    try {
-      const response = await userApi.resetPassword(id);
-      
-      if (response.error) {
-        set({ isMutating: false, error: response.error });
-        return { success: false, error: response.error };
-      }
-      
-      set({ isMutating: false });
-      return { 
-        success: true, 
-        tempPassword: response.data?.tempPassword 
-      };
-    } catch (error) {
-      const errorMessage = (error as Error).message || 'Failed to reset password';
-      set({ isMutating: false, error: errorMessage });
-      return { success: false, error: errorMessage };
-    }
-  },
 
   assignManager: async (userId: string, managerId: string | null) => {
     set({ isMutating: true, error: null });
@@ -378,12 +355,9 @@ export const useUsersStore = create<UsersState>()((set, get) => ({
       if (updatedUser) {
         const users = get().users.map(u => u.id === userId ? updatedUser : u);
         const filteredUsers = applyFiltersAndSort(users, get().filters, get().sortField, get().sortOrder);
-        set({ 
-          users, 
-          filteredUsers, 
-          isMutating: false, 
-          error: null
-        });
+        set({ users, filteredUsers, isMutating: false, error: null });
+      } else {
+        set({ isMutating: false });
       }
       
       return { success: true };
@@ -503,8 +477,8 @@ export const useUsersStore = create<UsersState>()((set, get) => ({
   },
 
   getManagers: () => {
-    return get().users.filter(u => 
-      u.role === 'ADMIN' || u.role === 'HEAD' || u.role === 'LEAD'
+    return get().users.filter(u =>
+      (u.role === 'HEAD' || u.role === 'LEAD') && u.isActive
     );
   },
 
@@ -569,7 +543,6 @@ export const useUsers = () => {
     createUser: store.createUser,
     updateUser: store.updateUser,
     toggleUserStatus: store.toggleUserStatus,
-    resetUserPassword: store.resetUserPassword,
     assignManager: store.assignManager,
     setFilters: store.setFilters,
     clearFilters: store.clearFilters,

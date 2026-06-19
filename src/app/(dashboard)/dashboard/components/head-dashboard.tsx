@@ -8,16 +8,20 @@ import { TopExplorers } from '@/components/dashboard/top-explorers';
 import { AccessDenied } from '@/components/auth/access-denied';
 import { HeadDashboardSkeleton } from '@/components/dashboard/head/head-dashboard-skeleton';
 import { AsyncBoundary } from '@/components/ui/async-boundary';
-import { Progress } from '@/components/ui/progress';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import useSWR from 'swr';
+import { starsApi } from '@/lib/api/stars';
+import { STAR_CAPACITY_KEY } from '@/components/dashboard/star-capacity-card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Star, Users, Shield, Clock, TrendingUp, TrendingDown,
-  Zap, Building2, Sparkles, CheckSquare,
+  TrendingUp, Star,
+  Zap, Building2, Sparkles, CheckSquare, Shield,
   Award, UserPlus,
 } from 'lucide-react';
+
 import { formatDistanceToNow } from 'date-fns';
+
+const CARD_BASE = 'relative rounded-2xl border border-[#6366F1]/30 bg-[#0B1120]/80 backdrop-blur-xl overflow-hidden transition-all duration-300 hover:border-[#6366F1]/60 hover:shadow-[0_0_40px_rgba(99,102,241,0.2)]';
 import { cn } from '@/lib/utils';
 import type { HeadDashboardData } from '@/hooks/useHeadDashboard';
 import type { LeaderboardEntry } from '@/lib/types';
@@ -51,48 +55,82 @@ export function HeadDashboard() {
   );
 }
 
-// ─── KPI Cards ────────────────────────────────────────────────────────────────
+// ─── HEAD Star Usage Card ─────────────────────────────────────────────────────
 
-function KpiCard({
-  title, value, sub, icon: Icon, iconColor, trend, cta, loading,
-}: {
-  title: string;
-  value: React.ReactNode;
-  sub?: React.ReactNode;
-  icon: React.ComponentType<{ className?: string }>;
-  iconColor: string;
-  trend?: { value: number; label: string } | null;
-  cta?: React.ReactNode;
-  loading?: boolean;
-}) {
+const HEAD_STAR_META = {
+  PLATINUM: { label: 'Platinum', color: '#C27AFF', glow: 'rgba(194,122,255,0.4)',  track: 'rgba(194,122,255,0.08)' },
+  GOLD:     { label: 'Gold',     color: '#F59E0B', glow: 'rgba(245,158,11,0.4)',   track: 'rgba(245,158,11,0.08)'  },
+  SILVER:   { label: 'Silver',   color: '#90A1B9', glow: 'rgba(144,161,185,0.35)', track: 'rgba(144,161,185,0.06)' },
+} as const;
+type HeadStarKey = keyof typeof HEAD_STAR_META;
+
+function HeadStarUsageCard() {
+  const { data: res, isLoading } = useSWR(
+    STAR_CAPACITY_KEY,
+    () => starsApi.getMyQuota(),
+    { revalidateOnFocus: false, dedupingInterval: 30000 }
+  );
+  const quota = res?.data?.quota;
+  const types = quota ? (['PLATINUM', 'GOLD', 'SILVER'] as HeadStarKey[]).filter(t => quota[t]) : [];
+
   return (
-    <div className="bg-[#0B1120]/60 border border-[#314158]/60 backdrop-blur-sm rounded-xl p-5 flex flex-col gap-3 transition-all duration-300 hover:border-[#6366F1]/40 hover:shadow-[0_0_30px_rgba(99,102,241,0.15)]">
-      <div className="flex items-start justify-between">
-        <p className="text-xs text-[#62748E] uppercase tracking-wider font-rajdhani">{title}</p>
-        <div className={cn('p-2 rounded-lg bg-white/5', iconColor)}>
-          <Icon className="h-4 w-4" />
+    <div className="relative rounded-2xl border border-[#6366F1]/30 bg-[#0B1120]/80 backdrop-blur-xl overflow-hidden p-6 flex flex-col gap-5 transition-all duration-300 hover:border-[#6366F1]/60 hover:shadow-[0_0_40px_rgba(99,102,241,0.2)]">
+      {/* ambient glow */}
+      <div className="absolute inset-0 bg-gradient-to-br from-[#6366F1]/8 via-transparent to-[#C27AFF]/5 pointer-events-none" />
+
+      {/* header */}
+      <div className="flex items-center justify-between relative">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#6366F1] to-[#C27AFF] shadow-[0_0_20px_rgba(99,102,241,0.4)] shrink-0">
+            <Star className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-white font-orbitron tracking-wide">Star Allocation</p>
+            <p className="text-xs text-[#62748E] mt-0.5">Monthly quota usage</p>
+          </div>
         </div>
+        <span className="text-[10px] uppercase tracking-widest text-[#6366F1] border border-[#6366F1]/30 bg-[#6366F1]/10 px-2 py-1 rounded-full font-medium">
+          Live
+        </span>
       </div>
-      <div>
-        {loading ? (
-          <Skeleton className="h-8 w-20 bg-[#1E293B]" />
+
+      {/* bars */}
+      <div className="relative space-y-4">
+        {isLoading ? (
+          [1, 2, 3].map(i => <Skeleton key={i} className="h-10 bg-[#1E293B] rounded-xl" />)
+        ) : types.length === 0 ? (
+          <p className="text-sm text-[#62748E] text-center py-4">No quota assigned</p>
         ) : (
-          <p className="text-3xl font-bold text-white font-orbitron">{value}</p>
+          types.map(type => {
+            const { label, color, glow, track } = HEAD_STAR_META[type];
+            const { used, limit } = quota![type];
+            const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+            const isNear = pct >= 80;
+            return (
+              <div key={type} className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block h-2 w-2 rounded-full" style={{ background: color, boxShadow: `0 0 6px ${glow}` }} />
+                    <span className="text-xs font-medium font-orbitron" style={{ color }}>{label}</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className={cn('text-xs font-medium', isNear ? 'text-amber-400' : 'text-[#62748E]')}>
+                      {pct}%
+                    </span>
+                    <span className="text-xs text-[#62748E] font-orbitron">{used}<span className="text-[#314158]">/{limit}</span></span>
+                  </div>
+                </div>
+                <div className="h-2 w-full rounded-full overflow-hidden" style={{ background: track }}>
+                  <div
+                    className="h-full rounded-full transition-all duration-700"
+                    style={{ width: `${pct}%`, background: color, boxShadow: `0 0 8px ${glow}` }}
+                  />
+                </div>
+              </div>
+            );
+          })
         )}
-        {!loading && sub && <span className="text-xs text-[#90A1B9]">{sub}</span>}
       </div>
-      {trend !== undefined && trend !== null && (
-        <div className="flex items-center gap-1">
-          {trend.value >= 0
-            ? <TrendingUp className="h-3 w-3 text-emerald-400" />
-            : <TrendingDown className="h-3 w-3 text-red-400" />}
-          <span className={cn('text-xs font-medium', trend.value >= 0 ? 'text-emerald-400' : 'text-red-400')}>
-            {trend.value >= 0 ? '+' : ''}{trend.value}%
-          </span>
-          <span className="text-xs text-[#62748E]">{trend.label}</span>
-        </div>
-      )}
-      {cta}
     </div>
   );
 }
@@ -136,28 +174,6 @@ const activityMeta: Record<string, { icon: React.ComponentType<{ className?: str
 
 function HeadDashboardContent({ data, currentUserId }: { data: HeadDashboardData; currentUserId?: string }) {
   const router = useRouter();
-  const summary = data.dashboardSummary;
-
-  // Compute month-over-month % change
-  const starsChange = summary && summary.starsGivenLastMonth > 0
-    ? Math.round(((summary.starsGivenThisMonth - summary.starsGivenLastMonth) / summary.starsGivenLastMonth) * 100)
-    : null;
-  const membersChange = summary && summary.activeMembersLastMonth > 0
-    ? Math.round(((summary.activeMembers - summary.activeMembersLastMonth) / summary.activeMembersLastMonth) * 100)
-    : null;
-  const quotaPct = summary && summary.starsTotal > 0
-    ? Math.round((summary.starsRemaining / summary.starsTotal) * 100)
-    : 0;
-
-  // Stars by category (from star distribution)
-  const totalStars = data.starDistribution.reduce((s, d) => s + d.count, 0);
-  const starCategories = data.starDistribution.map((d) => ({
-    name: d.type.charAt(0).toUpperCase() + d.type.slice(1) + ' Stars',
-    count: d.count,
-    percentage: totalStars > 0 ? Math.round((d.count / totalStars) * 100) : d.percentage,
-    color: d.type === 'platinum' ? '#C27AFF' : d.type === 'gold' ? '#F59E0B' : '#90A1B9',
-    barClass: d.type === 'platinum' ? 'bg-[#C27AFF]' : d.type === 'gold' ? 'bg-[#F59E0B]' : 'bg-[#90A1B9]',
-  }));
 
   // Leaderboard entries
   const leaderboard: LeaderboardEntry[] = data.topPerformers.map((p, i) => ({
@@ -176,158 +192,65 @@ function HeadDashboardContent({ data, currentUserId }: { data: HeadDashboardData
   return (
     <div className="space-y-6">
 
-      {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard
-          title="Stars Given This Month"
-          loading={!summary}
-          value={summary?.starsGivenThisMonth}
-          sub={summary ? <span className="text-green-400">{starsChange !== null ? `${starsChange >= 0 ? '+' : ''}${starsChange}% vs last month` : 'No prior data'}</span> : undefined}
-          icon={Star}
-          iconColor="text-[#F59E0B]"
-          trend={null}
-        />
-        <KpiCard
-          title="Active Team Members"
-          loading={!summary}
-          value={summary?.activeMembers}
-          sub={summary ? <span className={membersChange !== null && membersChange >= 0 ? 'text-green-400' : 'text-red-400'}>{membersChange !== null ? `${membersChange >= 0 ? '+' : ''}${membersChange}% vs last month` : 'No prior data'}</span> : undefined}
-          icon={Users}
-          iconColor="text-[#6366F1]"
-          trend={null}
-        />
-        <KpiCard
-          title="Stars Remaining (Quota)"
-          loading={!summary}
-          value={summary ? `${summary.starsRemaining} / ${summary.starsTotal}` : undefined}
-          icon={Shield}
-          iconColor="text-[#22C55E]"
-          sub={summary ? `${quotaPct}% remaining` : undefined}
-          cta={
-            summary ? (
-              <div className="space-y-1">
-                <Progress value={quotaPct} className="h-1.5 bg-[#1E293B]" />
-              </div>
-            ) : null
-          }
-        />
-        <KpiCard
-          title="Pending Approvals"
-          loading={!summary}
-          value={summary?.pendingApprovalsCount}
-          sub={summary ? (summary.pendingApprovalsCount === 0 ? 'All clear ✓' : `${summary.pendingApprovalsCount} awaiting review`) : undefined}
-          icon={Clock}
-          iconColor={summary && summary.pendingApprovalsCount > 0 ? 'text-[#F59E0B]' : 'text-[#90A1B9]'}
-          cta={
-            summary && summary.pendingApprovalsCount > 0 ? (
-              <button
-                onClick={() => router.push('/quest-log')}
-                className="px-4 py-2 rounded-lg border border-white/10 bg-white/5 text-white/70 hover:bg-gradient-to-r hover:from-purple-500 hover:to-pink-500 hover:text-white transition-all duration-300 text-sm"
-              >
-                Review →
-              </button>
-            ) : null
-          }
-        />
-      </div>
+      {/* ── Hero Row: Star Allocation (left) + Quick Actions (right) ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <HeadStarUsageCard />
 
-      {/* ── Quick Actions ── */}
-      <div className="bg-[#0B1120]/60 border border-[#314158]/60 backdrop-blur-sm rounded-xl p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-semibold text-white font-orbitron">Quick Actions</h3>
-          <Zap className="h-4 w-4 text-[#7C86FF]" />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <ActionCard icon={Building2} title="View Organization" sub="Browse team structure"      onClick={() => router.push('/organization')} />
-          <ActionCard icon={Shield}    title="View Limits"       sub="Check star quotas and usage" onClick={() => router.push('/command-center')} />
+        <div className={cn(CARD_BASE, 'p-6 flex flex-col gap-4')}>
+          <div className="absolute inset-0 bg-gradient-to-br from-[#6366F1]/5 via-transparent to-[#7C86FF]/5 pointer-events-none" />
+          <div className="flex items-center justify-between relative">
+            <h3 className="text-sm font-semibold text-white font-orbitron tracking-wide">Quick Actions</h3>
+            <Zap className="h-4 w-4 text-[#7C86FF]" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 flex-1 relative">
+            <ActionCard icon={Building2} title="View Organization" sub="Browse team structure"       onClick={() => router.push('/organization')} />
+            <ActionCard icon={Shield}    title="View Limits"        sub="Check star quotas and usage" onClick={() => router.push('/command-center')} />
+          </div>
         </div>
       </div>
 
-      {/* ── Activity + Stars by Category ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        {/* Recent Activity */}
-        <Card className="bg-[#0B1120]/60 border-[#314158]/60 backdrop-blur-sm rounded-xl">
-          <CardHeader className="pb-3 flex flex-row items-center justify-between">
-            <CardTitle className="text-base font-orbitron flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#6366F1]" />
-              Recent Activity
-            </CardTitle>
-            <button
-              onClick={() => router.push('/notifications')}
-              className="text-sm font-medium text-white/60 hover:text-white flex items-center gap-1 transition-all duration-300 group"
-            >
-              View all
-              <span className="group-hover:translate-x-1 transition-transform">→</span>
-            </button>
-          </CardHeader>
-          <CardContent className="p-0">
-            <ScrollArea className="h-72 px-5 pb-4">
-              {data.recentActivity.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-56 text-center gap-2">
-                  <Sparkles className="h-8 w-8 text-[#314158]" />
-                  <p className="text-sm text-[#62748E]">No activity yet — start assigning stars 🚀</p>
-
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  {data.recentActivity.map((item) => {
-                    const meta = activityMeta[item.type] ?? activityMeta.achievement;
-                    const Icon = meta.icon;
-                    return (
-                      <div key={item.id} className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-[#1E293B]/40 transition-colors">
-                        <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full', meta.bg)}>
-                          <Icon className={cn('h-4 w-4', meta.color)} />
-                        </div>
-                        <span className="flex-1 text-sm text-[#90A1B9] leading-snug">{item.message}</span>
-                        <span className="text-xs text-white/30 shrink-0">
-                          {formatDistanceToNow(new Date(item.time), { addSuffix: true })}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </ScrollArea>
-          </CardContent>
-        </Card>
-
-        {/* Stars by Category */}
-        <Card className="bg-[#0B1120]/60 border-[#314158]/60 backdrop-blur-sm rounded-xl">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-orbitron flex items-center gap-2">
-              <Award className="h-4 w-4 text-[#F59E0B]" />
-              Stars by Type
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {starCategories.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-48 text-center gap-2">
-                <Award className="h-8 w-8 text-[#314158]" />
-                <p className="text-sm text-[#62748E]">No star data yet — start by adding users or assigning stars 🚀</p>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                {starCategories.map((cat) => (
-                  <div key={cat.name} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-[#90A1B9] font-space-grotesk">{cat.name}</span>
-                      <span className="font-semibold font-orbitron" style={{ color: cat.color }}>
-                        {cat.count} stars ({cat.percentage}%)
-                      </span>
+      {/* ── Recent Activity (full width) ── */}
+      <div className={cn(CARD_BASE)}>
+        <div className="absolute inset-0 bg-gradient-to-br from-[#6366F1]/5 via-transparent to-[#C27AFF]/5 pointer-events-none" />
+        <div className="relative flex items-center justify-between px-6 pt-5 pb-3">
+          <h3 className="text-base font-orbitron font-semibold flex items-center gap-2 text-white">
+            <Sparkles className="h-4 w-4 text-[#6366F1]" />
+            Recent Activity
+          </h3>
+          <button
+            onClick={() => router.push('/notifications')}
+            className="text-sm font-medium text-white/60 hover:text-white flex items-center gap-1 transition-all duration-300 group"
+          >
+            View all
+            <span className="group-hover:translate-x-1 transition-transform">→</span>
+          </button>
+        </div>
+        <ScrollArea className="h-72 px-5 pb-4 relative">
+          {data.recentActivity.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-56 text-center gap-2">
+              <Sparkles className="h-8 w-8 text-[#314158]" />
+              <p className="text-sm text-[#62748E]">No activity yet — start assigning stars 🚀</p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {data.recentActivity.map((item) => {
+                const meta = activityMeta[item.type] ?? activityMeta.achievement;
+                const Icon = meta.icon;
+                return (
+                  <div key={item.id} className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-[#1E293B]/40 transition-colors">
+                    <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full', meta.bg)}>
+                      <Icon className={cn('h-4 w-4', meta.color)} />
                     </div>
-                    <div className="h-2 w-full bg-[#1E293B] rounded-full overflow-hidden">
-                      <div
-                        className={cn('h-full rounded-full transition-all duration-500', cat.barClass)}
-                        style={{ width: `${cat.percentage}%` }}
-                      />
-                    </div>
+                    <span className="flex-1 text-sm text-[#90A1B9] leading-snug">{item.message}</span>
+                    <span className="text-xs text-white/30 shrink-0">
+                      {formatDistanceToNow(new Date(item.time), { addSuffix: true })}
+                    </span>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                );
+              })}
+            </div>
+          )}
+        </ScrollArea>
       </div>
 
       {/* ── Top Explorers ── */}

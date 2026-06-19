@@ -30,7 +30,7 @@ export interface UserFilters {
   orgUnitId?: string;
 }
 
-export interface UserWithManager extends User {
+export interface UserWithManager extends Omit<User, 'progress'> {
   manager?: {
     id: string;
     name: string;
@@ -47,6 +47,9 @@ export interface UserWithManager extends User {
     level: number;
     grade: string;
   } | null;
+  starLimit?: number | null;
+  starsUsed?: number;
+  starsRemaining?: number | null;
 }
 
 export interface CreateUserResponse {
@@ -166,22 +169,6 @@ export const userApi = {
     return this.toggleUserStatus(id, true);
   },
 
-  /**
-   * Reset user password (ADMIN only)
-   * POST /users/:id/reset-password
-   * Returns { success: true, tempPassword: string }
-   */
-  async resetPassword(id: string): Promise<ApiResponse<{ success: true; tempPassword: string }>> {
-    try {
-      const response = await api.post(`/users/${id}/reset-password`);
-      // Unwrap ResponseInterceptor envelope
-      const payload = response.data?.data ?? response.data;
-      return { data: payload, error: null };
-    } catch (error: unknown) {
-      const err = error as { response?: { data?: { message?: string } }; message?: string };
-      return { data: null, error: err.response?.data?.message || err.message || 'Failed to reset password' };
-    }
-  },
 
   /**
    * Assign manager to user (ADMIN only)
@@ -225,6 +212,26 @@ export const userApi = {
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
       return { data: null, error: err.response?.data?.message || err.message || 'Failed to bulk upload users' };
+    }
+  },
+
+  /**
+   * Export all users as CSV (ADMIN only)
+   * GET /users/export
+   */
+  async exportUsers(): Promise<{ error: string | null }> {
+    try {
+      const response = await api.get('/users/export', { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([response.data], { type: 'text/csv' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `users-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      return { error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { error: err.response?.data?.message || err.message || 'Failed to export users' };
     }
   },
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/stores/auth.store';
 import { useOrgStore, type OrgUser } from '@/stores/org.store';
@@ -29,6 +29,27 @@ import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 
 // ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
+
+// Get all subordinate IDs of a selected node (recursively)
+function getSubordinateIds(node: OrgUser): Set<string> {
+  const ids = new Set<string>();
+  
+  const collectIds = (n: OrgUser) => {
+    if (n.children?.length) {
+      n.children.forEach(child => {
+        ids.add(child.id);
+        collectIds(child);
+      });
+    }
+  };
+  
+  collectIds(node);
+  return ids;
+}
+
+// ============================================================================
 // ORG NODE COMPONENT
 // ============================================================================
 
@@ -37,6 +58,7 @@ interface OrgTreeNodeProps {
   depth?: number;
   onSelect?: (node: OrgUser) => void;
   isSelected?: boolean;
+  highlightedNodeIds?: Set<string>;
 }
 
 // Role-based colors and icons
@@ -83,6 +105,7 @@ function OrgTreeNode({
   depth = 0, 
   onSelect,
   isSelected = false,
+  highlightedNodeIds = new Set(),
 }: OrgTreeNodeProps) {
   const { expandedNodes, toggleNode } = useOrgStore();
   const isExpanded = expandedNodes.has(node.id);
@@ -99,7 +122,7 @@ function OrgTreeNode({
         className={cn(
           'group relative flex items-center gap-3 p-3 rounded-xl transition-all duration-300',
           'bg-[#0B1120]/60 backdrop-blur-sm border',
-          isSelected 
+          isSelected || highlightedNodeIds.has(node.id)
             ? 'border-[#6366F1] bg-[#6366F1]/10 shadow-[0_0_20px_rgba(99,102,241,0.2)]'
             : 'border-[#314158]/30 hover:border-[#6366F1]/30 hover:bg-[#0B1120]/80',
           'hover:shadow-[0_4px_20px_rgba(99,102,241,0.1)]'
@@ -175,6 +198,7 @@ function OrgTreeNode({
               depth={depth + 1}
               onSelect={onSelect}
               isSelected={isSelected}
+              highlightedNodeIds={highlightedNodeIds}
             />
           ))}
         </div>
@@ -432,6 +456,14 @@ export default function OrganizationPage() {
     selectNode(node.id);
   }, [selectNode]);
 
+  // Calculate highlighted node IDs (selected node + subordinates)
+  const highlightedNodeIds = useMemo(() => {
+    if (!selectedNode) return new Set<string>();
+    const ids = getSubordinateIds(selectedNode);
+    ids.add(selectedNode.id); // Include the selected node itself
+    return ids;
+  }, [selectedNode]);
+
   if (!hasHydrated || authLoading) {
     return (
       <>
@@ -526,6 +558,7 @@ export default function OrganizationPage() {
                         node={rootNode}
                         onSelect={handleSelectNode}
                         isSelected={selectedNode?.id === rootNode.id}
+                        highlightedNodeIds={highlightedNodeIds}
                       />
                     ))}
                   </div>

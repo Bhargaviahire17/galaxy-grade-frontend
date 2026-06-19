@@ -7,8 +7,12 @@ import { UserHeader } from '@/components/profile/UserHeader';
 import { StatsGridOptimized } from '@/components/profile/StatsGridOptimized';
 import EmployeeSectionOptimized from '@/components/profile/sections/EmployeeSectionOptimized';
 import { LeadSection } from '@/components/profile/sections/LeadSection';
+import { AdminSection } from '@/components/profile/sections/AdminSection';
+import { ChangePasswordCard } from '@/components/profile/shared/ChangePasswordCard';
 import { HeadSection } from '@/components/profile/sections/HeadSection';
 import { SuperAdminProfile } from '@/components/super-admin/profile';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Lock } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import type { UserRole, GradeLevel } from '@/lib/types';
@@ -33,6 +37,19 @@ function HeadProfile({ user, isLoading }: {
         }}
       />
       <HeadSection profile={user} isLoading={isLoading} />
+      <Card className="glass-card rounded-2xl border-[#314158]/30">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-semibold text-white flex items-center gap-2">
+            <Lock className="h-5 w-5 text-[#6366F1]" />
+            Security Settings
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <ChangePasswordCard />
+          </div>
+        </CardContent>
+      </Card>
     </>
   );
 }
@@ -76,6 +93,21 @@ function UserProfile({ user, stats, isLoading }: {
       ) : user.role === 'EMPLOYEE' ? (
         <EmployeeSectionOptimized stats={stats} />
       ) : null}
+      
+      {/* 4. CHANGE PASSWORD SECTION - All roles */}
+      <Card className="glass-card rounded-2xl border-[#314158]/30">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-semibold text-white flex items-center gap-2">
+            <Lock className="h-5 w-5 text-[#6366F1]" />
+            Security Settings
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <ChangePasswordCard />
+          </div>
+        </CardContent>
+      </Card>
     </>
   );
 }

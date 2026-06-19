@@ -1,12 +1,12 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useEffect, useState, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState, useRef, Suspense } from 'react';
 import { useAuth } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
 import { GalaxyBackground } from '@/components/ui/GalaxyBackground';
 import { Input } from '@/components/ui/input';
-import { Rocket, Loader2, AlertCircle, Sparkles } from 'lucide-react';
+import { Rocket, Loader2, AlertCircle, Sparkles, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
@@ -24,8 +24,10 @@ function RadialGlow({ className, style }: { className?: string; style?: React.CS
   );
 }
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const resetSuccess = searchParams.get('reset') === 'success';
   const { login, isAuthenticated, isLoading: authLoading, requiresPasswordChange, user, error, clearError } = useAuth();
 
   // Form state
@@ -312,6 +314,14 @@ export default function LoginPage() {
                 </p>
               </div>
 
+              {/* Reset success banner */}
+              {resetSuccess && (
+                <div className="flex items-center gap-2 p-3 bg-green-500/10 border border-green-500/30 rounded-xl">
+                  <CheckCircle2 className="h-4 w-4 text-green-400 shrink-0" />
+                  <p className="text-sm text-green-400 font-space-grotesk">Password updated successfully. Please log in.</p>
+                </div>
+              )}
+
               {/* Error */}
               {(formError || error) && (
                 <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-xl">
@@ -321,6 +331,15 @@ export default function LoginPage() {
               )}
 
               {/* Submit */}
+              <div className="flex justify-end">
+                <a
+                  href="/forgot-password"
+                  className="text-xs text-[#7c5cff] hover:text-[#a855f7] transition-colors font-space-grotesk"
+                >
+                  Forgot Password?
+                </a>
+              </div>
+
               <Button
                 id="login-submit-btn"
                 type="submit"
@@ -364,5 +383,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

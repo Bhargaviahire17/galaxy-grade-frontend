@@ -114,7 +114,13 @@ export default function QuestLogPage() {
           onSuccess={async () => {
             await globalMutate((key: unknown) => {
               if (typeof key !== 'string') return false;
-              return key.startsWith('my-tasks') || key.startsWith('team-tasks') || key.startsWith('tasks');
+              return (
+                key.startsWith('my-tasks') ||
+                key.startsWith('team-tasks') ||
+                key.startsWith('tasks') ||
+                key.startsWith('lead-') ||
+                key.startsWith('head-')
+              );
             });
           }}
         />

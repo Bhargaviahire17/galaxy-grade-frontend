@@ -1,73 +1,100 @@
 'use client';
 
-import { Rocket, ClipboardList, Users, ListTodo } from 'lucide-react';
+import { useState } from 'react';
+import { Rocket, ClipboardList, Users, ListTodo, LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { CreateTaskModal } from './create-task-modal';
 
-interface QuickActionsProps {
-  pendingApprovalsCount?: number;
+interface QuickActionCardProps {
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
+  accentColor: string;
+  iconBg: string;
+  onClick?: () => void;
+  href?: string;
 }
 
-const actionBtn = cn(
-  'h-auto py-4 px-4 flex flex-col items-center gap-2 rounded-xl',
+const cardCls = cn(
+  'flex flex-col items-center justify-center gap-3 py-6 px-4 rounded-xl w-full h-full min-h-[120px]',
   'bg-[#0B1120]/80 border border-[#314158]/60 text-white',
-  'hover:bg-gradient-to-br hover:from-[#6366F1]/20 hover:to-[#7C86FF]/10',
-  'hover:border-[#6366F1]/50 hover:shadow-[0_0_30px_rgba(99,102,241,0.25)]',
+  'hover:bg-gradient-to-br hover:from-[#6366F1]/15 hover:to-[#7C86FF]/5',
+  'hover:border-[#6366F1]/50 hover:shadow-[0_0_20px_rgba(99,102,241,0.2)]',
   'transition-all duration-300 cursor-pointer'
 );
 
-export function QuickActions({ pendingApprovalsCount = 0 }: QuickActionsProps) {
-  const router = useRouter();
+function CardContent({ icon: Icon, title, subtitle, accentColor, iconBg }: Omit<QuickActionCardProps, 'onClick' | 'href'>) {
+  return (
+    <>
+      <div className={cn('p-2.5 rounded-lg border', iconBg)}>
+        <Icon className={cn('h-5 w-5', accentColor)} />
+      </div>
+      <span className="text-[11px] font-semibold text-white tracking-widest uppercase leading-none text-center font-orbitron">
+        {title}
+      </span>
+      <span className="text-[11px] font-normal text-[#62748E] leading-none text-center">{subtitle}</span>
+    </>
+  );
+}
+
+function QuickActionCard({ icon, title, subtitle, accentColor, iconBg, onClick, href }: QuickActionCardProps) {
+  if (href) {
+    return (
+      <Link href={href} className={cardCls}>
+        <CardContent icon={icon} title={title} subtitle={subtitle} accentColor={accentColor} iconBg={iconBg} />
+      </Link>
+    );
+  }
+  return (
+    <button onClick={onClick} className={cardCls}>
+      <CardContent icon={icon} title={title} subtitle={subtitle} accentColor={accentColor} iconBg={iconBg} />
+    </button>
+  );
+}
+
+export function QuickActions() {
+  const [createTaskOpen, setCreateTaskOpen] = useState(false);
 
   return (
-    <div className="bg-[#0B1120]/60 border border-[#314158]/60 backdrop-blur-sm rounded-xl p-6 transition-all duration-500 hover:border-[#6366F1]/40 hover:shadow-[0_20px_60px_rgba(0,0,0,0.5),0_0_100px_rgba(99,102,241,0.2)]">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-white font-[family-name:var(--font-orbitron)]">
-          Quick Actions
-        </h3>
-        <Rocket className="h-5 w-5 text-[#7C86FF]" />
+    <>
+      <div className="flex flex-col bg-[#0B1120]/60 border border-[#314158]/60 backdrop-blur-sm rounded-xl p-5 hover:border-[#6366F1]/40 transition-all duration-300">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold text-white tracking-wide uppercase font-orbitron">
+            Quick Actions
+          </h3>
+          <Rocket className="h-4 w-4 text-[#7C86FF]" />
+        </div>
+
+        <div className="grid grid-cols-3 gap-3 flex-1">
+          <QuickActionCard
+            icon={ClipboardList}
+            title="Create Task"
+            subtitle="Assign Mission"
+            accentColor="text-[#22C55E]"
+            iconBg="bg-[#22C55E]/10 border-[#22C55E]/30"
+            onClick={() => setCreateTaskOpen(true)}
+          />
+          <QuickActionCard
+            icon={ListTodo}
+            title="View Tasks"
+            subtitle="Quest Log"
+            accentColor="text-[#7C86FF]"
+            iconBg="bg-[#6366F1]/10 border-[#6366F1]/30"
+            href="/quest-log"
+          />
+          <QuickActionCard
+            icon={Users}
+            title="View Team"
+            subtitle="Team Roster"
+            accentColor="text-[#F59E0B]"
+            iconBg="bg-[#F59E0B]/10 border-[#F59E0B]/30"
+            href="/teams"
+          />
+        </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        {/* 1. Create Task */}
-        <button
-          onClick={() => router.push('/quest-log?create=true')}
-          className={actionBtn}
-        >
-          <div className="p-2 rounded-lg bg-[#22C55E]/10 border border-[#22C55E]/30">
-            <ClipboardList className="h-5 w-5 text-[#22C55E]" />
-          </div>
-          <span className="font-medium text-sm">Create Task</span>
-          <span className="text-xs text-[#90A1B9]">Create new mission</span>
-        </button>
-
-        {/* 2. View Tasks */}
-        <button
-          onClick={() => router.push('/quest-log')}
-          className={actionBtn}
-        >
-          <div className="p-2 rounded-lg bg-[#6366F1]/10 border border-[#6366F1]/30">
-            <ListTodo className="h-5 w-5 text-[#7C86FF]" />
-          </div>
-          <span className="font-medium text-sm">View Tasks</span>
-          <span className="text-xs text-[#90A1B9]">Review team missions</span>
-        </button>
-
-        {/* 3. Team */}
-        <Link href="/teams" className={actionBtn}>
-          <div className="p-2 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30">
-            <Users className="h-5 w-5 text-[#F59E0B]" />
-          </div>
-          <span className="font-medium text-sm">Team</span>
-          <span className="text-xs text-[#90A1B9]">View members</span>
-          {pendingApprovalsCount > 0 && (
-            <span className="absolute -top-1 -right-1 h-5 w-5 bg-[#F59E0B] text-[#0B1120] text-xs font-bold rounded-full flex items-center justify-center">
-              {pendingApprovalsCount}
-            </span>
-          )}
-        </Link>
-      </div>
-    </div>
+      <CreateTaskModal open={createTaskOpen} onOpenChange={setCreateTaskOpen} />
+    </>
   );
 }

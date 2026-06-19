@@ -33,8 +33,8 @@ import {
 import { safeRelativeTime, safeFullDate, safeIsoDate } from '@/lib/date';
 import { toast } from 'sonner';
 
-const ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'STATUS_CHANGE', 'LOGIN', 'LOGOUT'];
-const ENTITIES = ['Tenant', 'User'];
+const ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'STATUS_CHANGE', 'LOGIN', 'LOGOUT', 'PASSWORD_RESET'];
+const ENTITIES = ['Tenant', 'Admin'];
 const LIMIT = 20;
 
 function actionBadge(action: string) {
@@ -45,16 +45,18 @@ function actionBadge(action: string) {
     STATUS_CHANGE: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
     LOGIN: 'bg-violet-500/15 text-violet-400 border-violet-500/30',
     LOGOUT: 'bg-slate-500/15 text-slate-400 border-slate-500/30',
+    PASSWORD_RESET: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
   };
   return map[action] ?? 'bg-slate-500/15 text-slate-400 border-slate-500/30';
 }
+
 
 function SkeletonRow() {
   return (
     <tr className="border-b border-[#314158]/20">
       {Array.from({ length: 6 }).map((_, i) => (
         <td key={i} className="px-4 py-3">
-          <div className="h-4 rounded bg-[#1E293B] animate-pulse" style={{ width: `${60 + i * 8}%` }} />
+          <div className="h-4 rounded bg-[#1E293B] animate-pulse" style={{ width: `${60 + i * 6}%` }} />
         </td>
       ))}
     </tr>
@@ -239,7 +241,7 @@ function SystemLogsContent() {
                       <div className="flex flex-col items-center gap-3 text-[#90A1B9]">
                         <FileText className="h-10 w-10 opacity-30" />
                         <p className="text-base font-medium">No logs found</p>
-                        <p className="text-xs opacity-60">System activity will appear here</p>
+                        <p className="text-xs opacity-60">SUPER_ADMIN activity will appear here</p>
                       </div>
                     </td>
                   </tr>

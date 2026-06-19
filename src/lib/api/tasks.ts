@@ -205,7 +205,11 @@ export const tasksApi = {
    */
   async submitTask(id: string, submissionNote?: string): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.patch(`/tasks/${id}/submit`, { note: submissionNote });
+      const payload: any = {};
+      if (submissionNote) {
+        payload.description = submissionNote;
+      }
+      const response = await api.patch(`/tasks/${id}/submit`, payload);
       return { data: unwrapResponse<Task>(response.data), error: null };
     } catch (error: any) {
       const message = error.response?.data?.message || error.message;

@@ -12,8 +12,9 @@ import { useMyTasks } from '@/hooks/use-tasks';
 import { useTaskSocket } from '@/hooks/use-task-socket';
 import { employeeTaskApi } from '@/services/task.service';
 import { SuggestiveTasks } from '@/components/dashboard/employee/suggestive-tasks';
+import { SubmitTaskModal } from '@/components/tasks/submit-task-modal';
 import { toast } from 'sonner';
-import type { TaskStatus } from '@/lib/types';
+import type { TaskStatus, TaskSubmissionData } from '@/lib/types';
 
 const statusTabs = [
   { value: 'all', label: 'All', icon: CheckSquare },
@@ -41,6 +42,8 @@ export function EmployeeTasks() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [actionTaskId, setActionTaskId] = useState<string | null>(null);
+  const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
 
   const filteredTasks = tasks.filter((task) => {
     if (searchQuery && !task.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
@@ -60,9 +63,17 @@ export function EmployeeTasks() {
     setActionTaskId(null);
   };
 
-  const handleSubmit = async (taskId: string) => {
+  const handleSubmit = (taskId: string) => {
+    const task = tasks.find(t => t.id === taskId);
+    if (task) {
+      setSelectedTask(task);
+      setSubmitModalOpen(true);
+    }
+  };
+
+  const handleModalSubmit = async (taskId: string, data: TaskSubmissionData) => {
     setActionTaskId(taskId);
-    const result = await employeeTaskApi.submitTask(taskId);
+    const result = await employeeTaskApi.submitTask(taskId, data);
     if (result.error) {
       toast.error(result.error);
     } else {
@@ -72,7 +83,12 @@ export function EmployeeTasks() {
       await globalMutate('profile');
       await globalMutate((key: unknown) => {
         if (typeof key !== 'string') return false;
-        return key.startsWith('my-tasks') || key.startsWith('tasks');
+        return (
+          key.startsWith('my-tasks') ||
+          key.startsWith('tasks') ||
+          key.startsWith('lead-') ||
+          key.startsWith('head-')
+        );
       });
     }
     setActionTaskId(null);
@@ -180,6 +196,14 @@ export function EmployeeTasks() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Submit Task Modal */}
+      <SubmitTaskModal
+        open={submitModalOpen}
+        onOpenChange={setSubmitModalOpen}
+        task={selectedTask}
+        onSubmit={handleModalSubmit}
+      />
     </div>
   );
 }

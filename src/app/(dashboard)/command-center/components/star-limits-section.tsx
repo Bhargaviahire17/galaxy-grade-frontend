@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useConfig } from '@/stores/config.store';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -43,7 +42,7 @@ const STAR_TYPES = [
 ] as const;
 
 export function StarLimitsSection({ limits, isLoading, readOnly = false }: StarLimitsSectionProps) {
-  const { bulkUpdateStarLimits, initializeDefaults, isSaving, saveError } = useConfig();
+  const { updateStarLimits, initializeDefaults, isSaving, saveError } = useConfig();
   const [editedLimits, setEditedLimits] = useState<Record<string, Record<string, number>>>({});
   const [hasChanges, setHasChanges] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -70,17 +69,17 @@ export function StarLimitsSection({ limits, isLoading, readOnly = false }: StarL
   };
 
   const handleSave = async () => {
-    const updates: { role: string; starType: string; limitPerQuarter: number }[] = [];
-    
-    Object.entries(editedLimits).forEach(([role, stars]) => {
-      Object.entries(stars).forEach(([starType, limit]) => {
-        updates.push({ role, starType, limitPerQuarter: limit });
-      });
-    });
-
-    if (updates.length === 0) return;
-
-    const success = await bulkUpdateStarLimits(updates);
+    const head = {
+      platinum: getCurrentValue('HEAD', 'PLATINUM'),
+      gold: getCurrentValue('HEAD', 'GOLD'),
+      silver: getCurrentValue('HEAD', 'SILVER'),
+    };
+    const lead = {
+      platinum: getCurrentValue('LEAD', 'PLATINUM'),
+      gold: getCurrentValue('LEAD', 'GOLD'),
+      silver: getCurrentValue('LEAD', 'SILVER'),
+    };
+    const success = await updateStarLimits({ head, lead });
     if (success) {
       setHasChanges(false);
       setEditedLimits({});
@@ -167,10 +166,15 @@ export function StarLimitsSection({ limits, isLoading, readOnly = false }: StarL
           <div className="text-center py-8">
             <p className="text-[#90A1B9] mb-4">No star limits configured yet.</p>
             {!readOnly && (
-              <Button onClick={handleInitialize} disabled={isSaving}>
-                <RotateCcw className="h-4 w-4 mr-2" />
+              <button
+                type="button"
+                onClick={handleInitialize}
+                disabled={isSaving}
+                className="inline-flex items-center gap-2 h-9 px-4 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-[#7C5CFF] to-[#5B3DF5] hover:from-[#6B4EFF] hover:to-[#4C2EF0] transition-all duration-200 shadow-md shadow-[#7C5CFF]/20 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <RotateCcw className="h-4 w-4" />
                 Initialize Default Limits
-              </Button>
+              </button>
             )}
           </div>
         ) : (
@@ -274,32 +278,33 @@ export function StarLimitsSection({ limits, isLoading, readOnly = false }: StarL
             {/* Action Buttons - Hidden in read-only mode */}
             {!readOnly && (
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#314158]/20">
-                <Button
-                  variant="outline"
+                <button
+                  type="button"
                   onClick={handleReset}
                   disabled={!hasChanges || isSaving}
-                  className="border-[#314158]/50 text-[#90A1B9] hover:text-white hover:bg-[#1E293B]"
+                  className="inline-flex items-center gap-2 h-9 px-4 rounded-xl text-sm font-medium border border-[#314158]/50 text-[#90A1B9] hover:text-white hover:bg-[#1E293B] transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <RotateCcw className="h-4 w-4 mr-2" />
+                  <RotateCcw className="h-4 w-4" />
                   Reset
-                </Button>
-                <Button
+                </button>
+                <button
+                  type="button"
                   onClick={handleSave}
                   disabled={!hasChanges || isSaving}
-                  className="bg-linear-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white"
+                  className="inline-flex items-center gap-2 h-9 px-4 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-[#7C5CFF] to-[#5B3DF5] hover:from-[#6B4EFF] hover:to-[#4C2EF0] transition-all duration-200 shadow-md shadow-[#7C5CFF]/20 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
                 >
                   {isSaving ? (
                     <>
-                      <div className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                       Saving...
                     </>
                   ) : (
                     <>
-                      <Save className="h-4 w-4 mr-2" />
+                      <Save className="h-4 w-4" />
                       Save Changes
                     </>
                   )}
-                </Button>
+                </button>
               </div>
             )}
           </>

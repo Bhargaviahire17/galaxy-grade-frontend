@@ -53,3 +53,19 @@ export function safeIsoDate(date: any): string {
     return "";
   }
 }
+
+/**
+ * Safely format a date for modal display
+ * Returns 'Not available' if date is invalid or missing
+ */
+export const formatSafeDate = (value?: string | Date | null) => {
+  if (!value) return 'Not available'
+
+  const date = new Date(value)
+
+  if (isNaN(date.getTime())) {
+    return 'Not available'
+  }
+
+  return format(date, 'dd MMM yyyy')
+}

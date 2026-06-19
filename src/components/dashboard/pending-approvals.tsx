@@ -7,9 +7,15 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { CheckCircle2, XCircle, AlertCircle, Clock, Zap, RotateCcw, Inbox } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Zap, Inbox, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Task } from '@/lib/types';
+import { ApprovalModal } from '@/components/tasks/approval-modal';
+import { RewardTaskModal, type RewardData } from '@/components/tasks/reward-task-modal';
+import { leadTaskApi } from '@/services/task.service';
+import { toast } from 'sonner';
+import { mutate } from 'swr';
+import { LEAD_DASHBOARD_KEY, PENDING_APPROVALS_KEY, TEAM_TASKS_KEY } from '@/hooks/useLeadDashboard';
 
 interface PendingApprovalsProps {
   pendingTasks: Task[];
@@ -19,285 +25,194 @@ interface PendingApprovalsProps {
   onRevise?: (id: string, feedback: string) => Promise<{ success: boolean; error?: string }>;
 }
 
-export function PendingApprovals({
-  pendingTasks,
-  isLoading,
-  onApprove,
-  onReject,
-  onRevise,
-}: PendingApprovalsProps) {
-  const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
-  const [rejectingId, setRejectingId] = useState<string | null>(null);
-  const [revisingId, setRevisingId] = useState<string | null>(null);
-  const [feedbackReason, setFeedbackReason] = useState('');
-  const [actionError, setActionError] = useState<string | null>(null);
+const getRelativeTime = (date: string | Date) => {
+  const diffMs = Date.now() - new Date(date).getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffMins < 1) return 'just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return new Date(date).toLocaleDateString();
+};
 
-  const handleApprove = async (taskId: string) => {
-    setProcessingIds(prev => new Set(prev).add(taskId));
-    try {
-      await onApprove(taskId);
-    } finally {
-      setProcessingIds(prev => {
-        const next = new Set(prev);
-        next.delete(taskId);
-        return next;
-      });
-    }
+export function PendingApprovals({ pendingTasks, isLoading }: PendingApprovalsProps) {
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [approvalOpen, setApprovalOpen] = useState(false);
+  const [rewardOpen, setRewardOpen] = useState(false);
+
+  const invalidate = () => {
+    mutate(PENDING_APPROVALS_KEY);
+    mutate(LEAD_DASHBOARD_KEY);
+    mutate(TEAM_TASKS_KEY);
   };
 
-  const handleReject = async (taskId: string) => {
-    if (!feedbackReason.trim()) return;
-    setProcessingIds(prev => new Set(prev).add(taskId));
-    setActionError(null);
-    try {
-      const result = await onReject(taskId, feedbackReason);
-      if (result.success) {
-        setRejectingId(null);
-        setFeedbackReason('');
-      } else {
-        setActionError(result.error || 'Failed to reject task');
-      }
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to reject task');
-    } finally {
-      setProcessingIds(prev => {
-        const next = new Set(prev);
-        next.delete(taskId);
-        return next;
-      });
-    }
+  const handleViewSubmission = (task: Task) => {
+    setSelectedTask(task);
+    setApprovalOpen(true);
   };
 
-  const handleRevise = async (taskId: string) => {
-    if (!feedbackReason.trim() || !onRevise) return;
-    setProcessingIds(prev => new Set(prev).add(taskId));
-    setActionError(null);
-    try {
-      const result = await onRevise(taskId, feedbackReason);
-      if (result.success) {
-        setRevisingId(null);
-        setFeedbackReason('');
-      } else {
-        setActionError(result.error || 'Failed to request revision');
-      }
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to request revision');
-    } finally {
-      setProcessingIds(prev => {
-        const next = new Set(prev);
-        next.delete(taskId);
-        return next;
-      });
-    }
+  const handleRewardApprove = async (taskId: string, reward: RewardData) => {
+    const task = pendingTasks.find(t => t.id === taskId);
+    const isProposal = task?.status === 'PENDING_APPROVAL';
+    const result = isProposal
+      ? await leadTaskApi.approveProposal(taskId, reward)
+      : await leadTaskApi.approveTask(taskId, reward);
+    if (result.error) { toast.error(result.error); throw new Error(result.error); }
+    toast.success('Task approved!');
+    setSelectedTask(null);
+    invalidate();
   };
 
-  // Format relative time (e.g., "2 hours ago")
-  const getRelativeTime = (date: string | Date) => {
-    const now = new Date();
-    const submitted = new Date(date);
-    const diffMs = now.getTime() - submitted.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMins / 60);
-    const diffDays = Math.floor(diffHours / 24);
+  const handleReject = async (reason: string) => {
+    if (!selectedTask) return;
+    const isProposal = selectedTask.status === 'PENDING_APPROVAL';
+    const result = isProposal
+      ? await leadTaskApi.rejectProposal(selectedTask.id, reason)
+      : await leadTaskApi.rejectTask(selectedTask.id, reason);
+    if (result.error) { toast.error(result.error); return; }
+    toast.success('Task rejected.');
+    setApprovalOpen(false);
+    setSelectedTask(null);
+    invalidate();
+  };
 
-    if (diffMins < 1) return 'just now';
-    if (diffMins < 60) return `${diffMins} min ago`;
-    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-    if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-    return submitted.toLocaleDateString();
+  const handleRequestRevision = async (data: { feedbackNote: string }) => {
+    if (!selectedTask) return;
+    const result = await leadTaskApi.requestRevision(selectedTask.id, data.feedbackNote);
+    if (result.error) { toast.error(result.error); return; }
+    toast.success('Revision requested.');
+    setApprovalOpen(false);
+    setSelectedTask(null);
+    invalidate();
   };
 
   if (isLoading) {
     return (
       <Card className="glass-card rounded-2xl border-[#314158]/30">
-        <CardHeader>
-          <Skeleton className="h-6 w-48 bg-[#1E293B]" />
-        <Skeleton className="h-4 w-32 bg-[#1E293B]" />
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-24 w-full bg-[#1E293B]" />
-            ))}
-          </div>
+        <CardHeader><Skeleton className="h-6 w-48 bg-[#1E293B]" /></CardHeader>
+        <CardContent className="space-y-3">
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-20 w-full bg-[#1E293B]" />)}
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="glass-card rounded-2xl border-[#314158]/30">
-      <CardHeader className="pb-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30">
-              <Inbox className="h-5 w-5 text-[#F59E0B]" />
-            </div>
-            <div>
-              <CardTitle className="text-lg font-semibold text-white font-orbitron">
-                Manager Inbox
-              </CardTitle>
-              <p className="text-sm text-[#90A1B9] mt-0.5">
-                {pendingTasks.length > 0
-                  ? `${pendingTasks.length} task${pendingTasks.length !== 1 ? 's' : ''} awaiting approval`
-                  : 'No pending approvals'}
-              </p>
-            </div>
-          </div>
-          {pendingTasks.length > 0 && (
-            <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30 animate-pulse">
-              <AlertCircle className="h-3 w-3 mr-1" />
-              {pendingTasks.length} Pending
-            </Badge>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        <ScrollArea className="h-[400px]">
-          {pendingTasks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full p-8 text-center">
-              <div className="w-16 h-16 rounded-full bg-[#22C55E]/10 border border-[#22C55E]/30 flex items-center justify-center mb-4">
-                <CheckCircle2 className="h-8 w-8 text-[#22C55E]" />
+    <>
+      <Card className="glass-card rounded-2xl border-[#314158]/30">
+        <CardHeader className="pb-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30">
+                <Inbox className="h-5 w-5 text-[#F59E0B]" />
               </div>
-              <p className="text-white font-semibold mb-1">All Caught Up!</p>
-              <p className="text-sm text-[#90A1B9]">No tasks pending approval</p>
+              <div>
+                <CardTitle className="text-base font-semibold text-white font-orbitron">
+                  Team Approvals
+                </CardTitle>
+                <p className="text-xs text-[#90A1B9] mt-0.5">
+                  {pendingTasks.length > 0
+                    ? `${pendingTasks.length} submission${pendingTasks.length !== 1 ? 's' : ''} awaiting review`
+                    : 'No pending submissions'}
+                </p>
+              </div>
             </div>
-          ) : (
-            <div className="space-y-3 px-6 pb-6">
-              {actionError && (
-                <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
-                  {actionError}
+            {pendingTasks.length > 0 && (
+              <Badge variant="secondary" className="bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/30 animate-pulse text-xs">
+                <AlertCircle className="h-3 w-3 mr-1" />
+                {pendingTasks.length}
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <ScrollArea className="h-[380px]">
+            {pendingTasks.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full p-8 text-center">
+                <div className="w-14 h-14 rounded-full bg-[#22C55E]/10 border border-[#22C55E]/30 flex items-center justify-center mb-3">
+                  <CheckCircle2 className="h-7 w-7 text-[#22C55E]" />
                 </div>
-              )}
-              {pendingTasks.map((task) => (
-                <div
-                  key={task.id}
-                  className={cn(
-                    'p-4 rounded-xl border border-[#314158]/50 bg-[#1E293B]/60',
-                    'hover:border-[#6366F1]/40 hover:bg-[#1E293B]/80',
-                    'transition-all duration-200'
-                  )}
-                >
-                  <div className="flex items-start gap-3">
-                    <Avatar className="h-10 w-10 border-2 border-[#6366F1]/30">
-                      <AvatarImage src={task.assignedTo?.avatar_url} />
-                      <AvatarFallback className="bg-[#6366F1]/20 text-[#7C86FF] text-sm font-medium">
-                        {task.assignedTo?.name?.charAt(0).toUpperCase() || '?'}
-                      </AvatarFallback>
-                    </Avatar>
+                <p className="text-white font-medium text-sm mb-1">All Caught Up!</p>
+                <p className="text-xs text-[#90A1B9]">No submissions pending review</p>
+              </div>
+            ) : (
+              <div className="space-y-2 px-5 pb-5">
+                {pendingTasks.map(task => (
+                  <div
+                    key={task.id}
+                    className={cn(
+                      'p-3.5 rounded-xl border border-[#314158]/50 bg-[#1E293B]/60',
+                      'hover:border-[#F59E0B]/30 hover:bg-[#1E293B]/80 transition-all duration-200'
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-9 w-9 border-2 border-[#F59E0B]/30 shrink-0">
+                        <AvatarImage src={task.assignedTo?.avatar_url} />
+                        <AvatarFallback className="bg-[#F59E0B]/20 text-[#F59E0B] text-xs font-semibold">
+                          {task.assignedTo?.name?.charAt(0).toUpperCase() || '?'}
+                        </AvatarFallback>
+                      </Avatar>
 
-                    <div className="flex-1 min-w-0">
-                      {/* Task Title & Reward */}
-                      <div className="flex items-start justify-between gap-2 mb-1">
-                        <h4 className="text-white font-medium text-sm line-clamp-1">
-                          {task.title}
-                        </h4>
-                        <Badge variant="outline" className="shrink-0 text-[#22C55E] border-[#22C55E]/40 text-xs bg-[#22C55E]/10">
-                          <Zap className="h-3 w-3 mr-1" />
-                          +{task.xpReward} XP
-                        </Badge>
-                      </div>
-
-                      {/* Submitter & Time */}
-                      <p className="text-[#90A1B9] text-xs mt-0.5">
-                        <span className="text-[#7C86FF]">{task.assignedTo?.name || 'Unknown'}</span>
-                        {' • Submitted '}{getRelativeTime(task.updatedAt)}
-                      </p>
-
-                      {/* Action Mode: Reject/Revise Input */}
-                      {(rejectingId === task.id || revisingId === task.id) ? (
-                        <div className="space-y-2">
-                          <input
-                            type="text"
-                            value={feedbackReason}
-                            onChange={(e) => setFeedbackReason(e.target.value)}
-                            placeholder={rejectingId === task.id ? 'Reason for rejection...' : 'Feedback for revision...'}
-                            className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#314158]/60 text-white text-sm placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1]/50 focus:ring-1 focus:ring-[#6366F1]/30"
-                          />
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              onClick={() => rejectingId === task.id ? handleReject(task.id) : handleRevise(task.id)}
-                              disabled={!feedbackReason.trim() || processingIds.has(task.id)}
-                              className={cn(
-                                'text-white',
-                                rejectingId === task.id
-                                  ? 'bg-red-500 hover:bg-red-600'
-                                  : 'bg-[#F59E0B] hover:bg-[#D97706] text-[#0B1120]'
-                              )}
-                            >
-                              {processingIds.has(task.id) ? (
-                                <Clock className="h-4 w-4 mr-1 animate-spin" />
-                              ) : rejectingId === task.id ? (
-                                <XCircle className="h-4 w-4 mr-1" />
-                              ) : (
-                                <RotateCcw className="h-4 w-4 mr-1" />
-                              )}
-                              {rejectingId === task.id ? 'Confirm Reject' : 'Request Revision'}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setRejectingId(null);
-                                setRevisingId(null);
-                                setFeedbackReason('');
-                                setActionError(null);
-                              }}
-                              className="border-[#314158] text-white hover:bg-[#1E293B] hover:border-[#475569]"
-                            >
-                              Cancel
-                            </Button>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-white font-medium text-sm truncate">{task.title}</p>
+                            <p className="text-[#90A1B9] text-xs mt-0.5">
+                              <span className="text-[#F59E0B]">{task.assignedTo?.name || 'Unknown'}</span>
+                              {' · '}{getRelativeTime(task.updatedAt)}
+                            </p>
                           </div>
+                          <Badge variant="outline" className="shrink-0 text-[#22C55E] border-[#22C55E]/40 text-xs bg-[#22C55E]/10">
+                            <Zap className="h-3 w-3 mr-1" />
+                            +{task.xpReward} XP
+                          </Badge>
                         </div>
-                      ) : (
-                        /* Action Buttons */
-                        <div className="flex gap-2">
+
+                        <div className="mt-2.5">
                           <Button
                             size="sm"
-                            onClick={() => handleApprove(task.id)}
-                            disabled={processingIds.has(task.id)}
-                            className="bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#22C55E] hover:bg-[#22C55E]/25 hover:border-[#22C55E]/60 transition-all duration-200"
+                            onClick={() => handleViewSubmission(task)}
+                            className="h-7 px-3 text-xs bg-[#6366F1]/15 border border-[#6366F1]/40 text-[#7C86FF] hover:bg-[#6366F1]/25 hover:border-[#6366F1]/60 transition-all"
                           >
-                            {processingIds.has(task.id) ? (
-                              <Clock className="h-4 w-4 mr-1 animate-spin" />
-                            ) : (
-                              <CheckCircle2 className="h-4 w-4 mr-1" />
-                            )}
-                            Approve
-                          </Button>
-                          {onRevise && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setRevisingId(task.id)}
-                              disabled={processingIds.has(task.id)}
-                              className="border-[#F59E0B]/40 text-[#F59E0B] hover:bg-[#F59E0B]/10 hover:border-[#F59E0B]/60"
-                            >
-                              <RotateCcw className="h-4 w-4 mr-1" />
-                              Revise
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setRejectingId(task.id)}
-                            disabled={processingIds.has(task.id)}
-                            className="border-red-500/40 text-red-400 hover:bg-red-500/15 hover:text-red-300 hover:border-red-500/60"
-                          >
-                            <XCircle className="h-4 w-4 mr-1" />
-                            Reject
+                            <ExternalLink className="h-3 w-3 mr-1.5" />
+                            View Submission
                           </Button>
                         </div>
-                      )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
-      </CardContent>
-    </Card>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </CardContent>
+      </Card>
+
+      {selectedTask && (
+        <>
+          <ApprovalModal
+            open={approvalOpen}
+            onOpenChange={setApprovalOpen}
+            task={selectedTask}
+            onOpenRewardModal={(task) => {
+              setSelectedTask(task);
+              setRewardOpen(true);
+              setApprovalOpen(false);
+            }}
+            onReject={handleReject}
+            onExtendDueDate={async () => {}}
+            onRequestRevision={handleRequestRevision}
+          />
+          <RewardTaskModal
+            open={rewardOpen}
+            onOpenChange={setRewardOpen}
+            task={selectedTask}
+            onApprove={handleRewardApprove}
+          />
+        </>
+      )}
+    </>
   );
 }

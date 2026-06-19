@@ -46,7 +46,46 @@ export interface MyStarStats {
   }>;
 }
 
+export interface StarCapacity {
+  starLimit: number | null;
+  starsUsed: number;
+  starsRemaining: number | null;
+}
+
+export interface StarQuota {
+  role: string;
+  quota: Record<'SILVER' | 'GOLD' | 'PLATINUM', { used: number; limit: number; remaining: number }>;
+}
+
 export const starsApi = {
+  /**
+   * Get per-star-type quota for current user (HEAD/LEAD)
+   * GET /stars/my-quota
+   */
+  async getMyQuota(): Promise<ApiResponse<StarQuota>> {
+    try {
+      const response = await api.get('/stars/my-quota');
+      return { data: unwrapResponse<StarQuota>(response.data), error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+
+  /**
+   * Get my star capacity (HEAD/LEAD)
+   * GET /stars/my-capacity
+   */
+  async getMyStarCapacity(): Promise<ApiResponse<StarCapacity>> {
+    try {
+      const response = await api.get('/stars/my-capacity');
+      return { data: unwrapResponse<StarCapacity>(response.data), error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+
   /**
    * Get all stars with pagination
    * GET /stars

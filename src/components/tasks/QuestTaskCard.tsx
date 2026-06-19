@@ -81,8 +81,8 @@ export function QuestTaskCard({ task, onStart, onSubmit, isLoading }: TaskCardPr
   const status = statusConfig[task.status];
   const StatusIcon = status.icon;
 
-  const dueDate = new Date(task.due_date);
-  const isOverdue = dueDate < new Date() && !['approved', 'submitted'].includes(task.status);
+  const dueDate = task.deadline ? new Date(task.deadline) : null;
+  const isOverdue = dueDate !== null && dueDate < new Date() && !['approved', 'submitted'].includes(task.status);
 
   const handleAction = async () => {
     if (task.status === 'pending') {
@@ -172,7 +172,9 @@ export function QuestTaskCard({ task, onStart, onSubmit, isLoading }: TaskCardPr
               )}
             >
               <Calendar className="h-3 w-3" />
-              Due {new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              {dueDate
+                ? `Due ${dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                : 'No due date'}
             </span>
           </div>
 

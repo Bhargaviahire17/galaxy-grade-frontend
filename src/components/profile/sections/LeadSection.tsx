@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { UserCircle, AlertCircle, ListTodo } from 'lucide-react';
 import { useLeadProfile } from '@/hooks/useLeadProfile';
 import { TASK_STATUS_DISPLAY } from '@/lib/types';
+import { StarCapacityCard } from '@/components/dashboard/star-capacity-card';
 
 function initials(name: string) {
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
@@ -46,6 +47,9 @@ export function LeadSection() {
 
   return (
     <div className="space-y-4">
+      {/* Star Management */}
+      <StarCapacityCard variant="full" />
+
       {/* Manager */}
       <Card className="glass-card rounded-2xl border-[#314158]/30">
         <CardHeader className="pb-2">

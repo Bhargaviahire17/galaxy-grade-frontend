@@ -180,10 +180,14 @@ export const useAuthStore = create<AuthState>()(
             return;
           }
           
+          const needsPasswordChange = !!(data.isFirstLogin || data.forcePasswordChange);
+
           set({
             user: data,
             isAuthenticated: true,
             isLoading: false,
+            requiresPasswordChange: needsPasswordChange,
+            tempUserId: needsPasswordChange ? data.id : null,
             error: null,
           });
         } catch (error) {

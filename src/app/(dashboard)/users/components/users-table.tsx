@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Edit, Key, Users, UserCheck, UserCog, Sparkles, Power, PowerOff, Lock } from 'lucide-react';
+import { Edit, Users, UserCheck, UserCog, Sparkles, Power, PowerOff, Lock } from 'lucide-react';
 import { useUsers } from '@/stores/users.store';
 import { useAuth } from '@/stores/auth.store';
 import { useState } from 'react';
@@ -40,9 +40,8 @@ function getRoleBadgeColor(role: string): string {
 }
 
 export function UsersTable({ users, isLoading, onAssignManager }: UsersTableProps) {
-  const { openEditModal, selectUser, resetUserPassword, toggleUserStatus, getSubordinates, refreshUsers } = useUsers();
+  const { openEditModal, selectUser, toggleUserStatus, getSubordinates, refreshUsers } = useUsers();
   const { user: currentUser } = useAuth();
-  const [resettingId, setResettingId] = useState<string | null>(null);
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
@@ -190,32 +189,6 @@ export function UsersTable({ users, isLoading, onAssignManager }: UsersTableProp
                         </TooltipTrigger>
                         <TooltipContent>
                           <p className="text-xs">Edit user</p>
-                        </TooltipContent>
-                      </Tooltip>
-
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={resettingId === user.id}
-                            onClick={async () => {
-                              setResettingId(user.id);
-                              selectUser(user);
-                              await resetUserPassword(user.id);
-                              setResettingId(null);
-                            }}
-                            className="h-8 w-8 p-0 text-[#90A1B9] hover:text-amber-400 hover:bg-amber-500/10"
-                          >
-                            {resettingId === user.id ? (
-                              <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#90A1B9]/30 border-t-[#90A1B9]" />
-                            ) : (
-                              <Key className="h-4 w-4" />
-                            )}
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="text-xs">Reset password</p>
                         </TooltipContent>
                       </Tooltip>
 

@@ -169,6 +169,7 @@ export function useAwardStar() {
         globalMutate('my-star-stats'),
         globalMutate('my-stars'),
         globalMutate('star-stats'),
+        globalMutate('star-quota'),
         globalMutate((key) => typeof key === 'string' && key.startsWith('user-stars')),
         globalMutate('tasks'),
         globalMutate('my-tasks'),

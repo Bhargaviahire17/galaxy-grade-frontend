@@ -94,8 +94,26 @@ export interface Task {
   attachments?: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
+  
+  // Duration tracking timestamps
+  assignedAt: string | null;
+  startedAt: string | null;
   submittedAt: string | null;
   approvedAt: string | null;
+  rejectedAt: string | null;
+  revisedAt: string | null;
+  completedAt: string | null;
+  
+  // Submission details
+  submissionDescription: string | null;
+  submissionLinks: string[] | null;
+  
+  // Due date extension fields
+  extendedDueDate: string | null;
+  extensionReason: string | null;
+  extendedAt: string | null;
+  extendedById: string | null;
+  
   approvedById: string | null;
   rewardGiven: boolean;
   isSelfInitiated?: boolean;
@@ -313,4 +331,11 @@ export interface RegisterData {
   name: string;
   department?: string;
   role?: UserRole;
+}
+
+// Task Submission Data
+export interface TaskSubmissionData {
+  description?: string;
+  submissionLinks?: string[];
+  overdueReason?: string;
 }

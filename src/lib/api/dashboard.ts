@@ -165,6 +165,41 @@ export interface TeamTaskStats {
   }>;
 }
 
+export interface LeadRosterMember {
+  userId: string;
+  userName: string;
+  email: string;
+  role: string;
+  totalXP: number;
+  level: number;
+  tasksCompleted: number;
+  stars: number;
+}
+
+export interface LeadDashboardData {
+  summary: {
+    teamMembers: number;
+    teamXP: number;
+    pendingReviews: number;
+    myPendingTasks: number;
+  };
+  myTasks: {
+    active: number;
+    pendingReview: number;
+    due: number;
+    completed: number;
+    total: number;
+  };
+  teamManagement: {
+    pendingSubmissions: number;
+    pendingProposals: number;
+    activeTasks: number;
+    completedTasks: number;
+    totalTasks: number;
+  };
+  roster: LeadRosterMember[];
+}
+
 // Helper to unwrap backend response structure
 const unwrapResponse = <T>(response: any): T => {
   return response?.data ?? response;
@@ -379,6 +414,20 @@ export const dashboardApi = {
       const params = dateFrom && dateTo ? `?dateFrom=${dateFrom}&dateTo=${dateTo}` : '';
       const response = await api.get(`/analytics/team/task-stats${params}`);
       return { data: unwrapResponse<TeamTaskStats>(response.data), error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+
+  /**
+   * Get lead dashboard aggregate data
+   * GET /analytics/lead/dashboard
+   */
+  async getLeadDashboard(): Promise<ApiResponse<LeadDashboardData>> {
+    try {
+      const response = await api.get('/analytics/lead/dashboard');
+      return { data: unwrapResponse<LeadDashboardData>(response.data), error: null };
     } catch (error: any) {
       const message = error.response?.data?.message || error.message;
       return { data: null, error: message };

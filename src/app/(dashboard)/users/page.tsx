@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { UserWithManager } from '@/services/user.service';
+import { userApi } from '@/services/user.service';
 import { RoleGuard } from '@/components/auth/role-guard';
 import { useUsers } from '@/stores/users.store';
 import { useAuth } from '@/stores/auth.store';
@@ -12,13 +13,13 @@ import { UsersTableSkeleton } from './components/users-table-skeleton';
 import { CreateUserModal } from './components/create-user-modal';
 import { EditUserModal } from './components/edit-user-modal';
 import { DeleteUserModal } from './components/delete-user-modal';
-import { ResetPasswordModal } from './components/reset-password-modal';
 import { AssignManagerModal } from './components/assign-manager-modal';
 import { ImportUsersModal } from './components/import-users-modal';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, RefreshCw, Users as UsersIcon, Plus, Download, Upload } from 'lucide-react';
+import { AlertCircle, RefreshCw, Users as UsersIcon, Plus, Download, Upload, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'sonner';
 
 function UsersPageContent() {
   const { user } = useAuth();
@@ -37,6 +38,18 @@ function UsersPageContent() {
   const [assignManagerUser, setAssignManagerUser] = useState<UserWithManager | null>(null);
   const [isAssignManagerOpen, setIsAssignManagerOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    const { error } = await userApi.exportUsers();
+    setIsExporting(false);
+    if (error) {
+      toast.error('Export failed', { description: error });
+    } else {
+      toast.success('Export complete', { description: 'users CSV downloaded successfully' });
+    }
+  };
 
   // Initial data fetch - ONLY ONCE on mount
   useEffect(() => {
@@ -114,10 +127,13 @@ function UsersPageContent() {
             <Button
               variant="outline"
               size="sm"
+              onClick={handleExport}
+              disabled={isExporting}
               className="hidden sm:flex border-[#314158] bg-[#0B1120]/60 text-[#90A1B9] hover:bg-[#1E293B] hover:text-white"
             >
-              <Download className="h-4 w-4 mr-2" />
-              Export
+              {isExporting
+                ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Exporting…</>
+                : <><Download className="h-4 w-4 mr-2" />Export</>}
             </Button>
             <Button
               variant="outline"
@@ -175,7 +191,6 @@ function UsersPageContent() {
         <CreateUserModal />
         <EditUserModal />
         <DeleteUserModal />
-        <ResetPasswordModal />
         <AssignManagerModal
           user={assignManagerUser}
           isOpen={isAssignManagerOpen}

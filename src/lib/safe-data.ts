@@ -53,9 +53,7 @@ export function safeString(value: string | null | undefined, fallback = ''): str
 // Typed directly from the service interfaces so they stay in sync automatically.
 
 import type {
-  Alerts,
   AdminDashboardPayload,
-  StarLimitStatus,
   TopPerformer,
   LowActivityUser,
 } from '@/services/dashboard.service';
@@ -67,14 +65,6 @@ import type {
 import type { UnifiedProfileResponse } from '@/services/profile.service';
 
 // Admin dashboard
-export const EMPTY_ALERTS: Alerts = {
-  usersExceedingLimits: [],
-  usersNearLimits: [],
-  overdueTasksCount: 0,
-  overdueTasks: [],
-  inactiveUsersCount: 0,
-};
-
 export const EMPTY_ADMIN_DASHBOARD: AdminDashboardPayload = {
   totalUsers: 0,
   roleBreakdown: { admin: 0, head: 0, lead: 0, employee: 0 },
@@ -87,7 +77,13 @@ export const EMPTY_ADMIN_DASHBOARD: AdminDashboardPayload = {
   tasksCompleted: 0,
   orgStats: { teams: 0, heads: 0, leads: 0, employees: 0 },
   starLimits: [],
-  alerts: EMPTY_ALERTS,
+  alerts: {
+    usersExceedingLimits: [],
+    usersNearLimits: [],
+    overdueTasksCount: 0,
+    overdueTasks: [],
+    inactiveUsersCount: 0,
+  },
   topPerformers: [],
   lowActivityUsers: [],
   recentActivity: [],
@@ -114,14 +110,6 @@ export const EMPTY_PROFILE_STATS: NonNullable<UnifiedProfileResponse['stats']> =
 };
 
 // ─── Composite Helpers ────────────────────────────────────────────────────────
-
-/**
- * Returns safe alerts from an AdminDashboardPayload.
- * Use this instead of `data.alerts.usersExceedingLimits` directly.
- */
-export function safeAlerts(payload: AdminDashboardPayload | null | undefined): Alerts {
-  return withDefaults(payload?.alerts, EMPTY_ALERTS);
-}
 
 /**
  * Returns safe profile stats from a UnifiedProfileResponse.

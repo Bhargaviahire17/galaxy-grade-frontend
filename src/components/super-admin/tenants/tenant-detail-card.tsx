@@ -67,13 +67,7 @@ export function TenantDetailCard({ tenant }: TenantDetailCardProps) {
           <Separator className="bg-white/5" />
           <DetailRow label="Users" value={`${tenant?.userCount || 0} users`} />
           <Separator className="bg-white/5" />
-          <DetailRow label="Tasks" value={`${tenant?.taskCount || 0} tasks`} />
-          <Separator className="bg-white/5" />
-          <DetailRow label="Org Units" value={`${tenant?.orgUnitCount || 0} units`} />
-          <Separator className="bg-white/5" />
           <DetailRow label="Created At" value={formatDateTime(tenant?.createdAt)} />
-          <Separator className="bg-white/5" />
-          <DetailRow label="Updated At" value={formatDateTime(tenant?.updatedAt)} />
         </CardContent>
       </Card>
     </div>

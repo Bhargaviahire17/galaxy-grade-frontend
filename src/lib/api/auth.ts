@@ -84,11 +84,11 @@ export const authApi = {
 
   /**
    * Change password
-   * POST /auth/change-password
+   * POST /users/change-password
    */
   async changePassword(data: ChangePasswordData): Promise<ApiResponse<void>> {
     try {
-      const response = await api.post('/auth/change-password', data);
+      const response = await api.post('/users/change-password', data);
       return { data: unwrapResponse<void>(response.data), error: null };
     } catch (error: any) {
       const message = error.response?.data?.data?.message || error.response?.data?.message || error.message;
@@ -118,6 +118,33 @@ export const authApi = {
     try {
       const response = await api.post('/users/first-login-password', data);
       return { data: unwrapResponse<AuthResponse>(response.data), error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.data?.message || error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+  /**
+   * Forgot password - request reset link
+   * POST /auth/forgot-password
+   */
+  async forgotPassword(email: string): Promise<ApiResponse<{ message: string }>> {
+    try {
+      const response = await api.post('/auth/forgot-password', { email });
+      return { data: unwrapResponse<{ message: string }>(response.data), error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.data?.message || error.response?.data?.message || error.message;
+      return { data: null, error: message };
+    }
+  },
+
+  /**
+   * Reset password with token
+   * POST /auth/reset-password
+   */
+  async resetPassword(token: string, password: string): Promise<ApiResponse<{ message: string }>> {
+    try {
+      const response = await api.post('/auth/reset-password', { token, password });
+      return { data: unwrapResponse<{ message: string }>(response.data), error: null };
     } catch (error: any) {
       const message = error.response?.data?.data?.message || error.response?.data?.message || error.message;
       return { data: null, error: message };

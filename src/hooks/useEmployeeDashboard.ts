@@ -168,7 +168,7 @@ export function useEmployeeDashboard(): UseEmployeeDashboardReturn {
     level: data?.level ? {
       currentLevel: data.level.current || 1,
       grade: data.level.grade || 'Nebula',
-      nextLevelXP: (data.xp?.xpInCurrentLevel || 0) + (data.xp?.xpToNextLevel || 1000),
+      nextLevelXP: 1000,
       totalXP: data.xp?.total || 0,
       nextLevel: data.level.nextLevel || (data.level.current || 1) + 1,
       progressPercentage: data.xp?.progressPercentage || 0

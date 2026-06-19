@@ -164,7 +164,7 @@ export function useMyTasks(status?: TaskStatus) {
       return Array.isArray(tasks) ? tasks : [];
     },
     {
-      revalidateOnFocus: true,
+      revalidateOnFocus: false,
       refreshInterval: 30000,
     }
   );

@@ -93,6 +93,8 @@ export function CreateTaskModal({ open, onOpenChange, onSuccess }: CreateTaskMod
       let result;
       if (user?.role === 'LEAD') {
         result = await leadTaskApi.createTask(payload as any);
+      } else if (user?.role === 'HEAD') {
+        result = await headTaskApi.createTask(payload as any);
       } else {
         result = await adminTaskApi.createTask(payload as any);
       }

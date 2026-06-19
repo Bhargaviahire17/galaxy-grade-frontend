@@ -143,9 +143,9 @@ export const employeeTaskApi = {
    * Submit task for approval (IN_PROGRESS | REASSIGNED → SUBMITTED)
    * PATCH /tasks/:id/submit
    */
-  async submitTask(taskId: string, note?: string): Promise<ApiResponse<Task>> {
+  async submitTask(taskId: string, data?: { description?: string; submissionLinks?: string[]; overdueReason?: string }): Promise<ApiResponse<Task>> {
     try {
-      const response = await api.patch(`/tasks/${taskId}/submit`, { note });
+      const response = await api.patch(`/tasks/${taskId}/submit`, data);
       return { data: response.data, error: null };
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
@@ -304,6 +304,20 @@ export const leadTaskApi = {
   },
 
   /**
+   * Request revision for a submitted task (SUBMITTED → REVISION)
+   * PATCH /tasks/:id/revision
+   */
+  async requestRevision(taskId: string, feedbackNote: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/revision`, { feedbackNote });
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to request revision' };
+    }
+  },
+
+  /**
    * Update a task
    * PUT /tasks/:id
    */
@@ -365,6 +379,20 @@ export const leadTaskApi = {
 // ============================================
 
 export const headTaskApi = {
+  /**
+   * Create a new task (HEAD assigns to LEAD)
+   * POST /tasks
+   */
+  async createTask(data: CreateTaskDto): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.post('/tasks', data);
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to create task' };
+    }
+  },
+
   /**
    * Get all tasks in org unit with filtering
    * GET /tasks
@@ -516,6 +544,20 @@ export const headTaskApi = {
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } }; message?: string };
       return { data: null, error: err.response?.data?.message || err.message || 'Failed to reassign task' };
+    }
+  },
+
+  /**
+   * Request revision for a submitted task (SUBMITTED → REVISION)
+   * PATCH /tasks/:id/revision
+   */
+  async requestRevision(taskId: string, feedbackNote: string): Promise<ApiResponse<Task>> {
+    try {
+      const response = await api.patch(`/tasks/${taskId}/revision`, { feedbackNote });
+      return { data: response.data, error: null };
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      return { data: null, error: err.response?.data?.message || err.message || 'Failed to request revision' };
     }
   }
 };

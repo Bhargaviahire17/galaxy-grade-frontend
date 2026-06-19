@@ -9,9 +9,10 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { Star, Trophy } from 'lucide-react';
 import type { Task } from '@/lib/types';
+import { StarType, STAR_XP_MAP, STAR_DISPLAY_CONFIG, ValidStarType } from '@/lib/constants/reward.constants';
 
 export interface RewardData {
-  starType: 'SILVER' | 'GOLD' | 'PLATINUM';
+  starType: ValidStarType;
   appreciationNote?: string;
 }
 
@@ -22,39 +23,8 @@ interface RewardTaskModalProps {
   onApprove: (taskId: string, reward: RewardData) => Promise<void>;
 }
 
-const XP_MAP = { SILVER: 50, GOLD: 100, PLATINUM: 200 } as const;
-
-const STAR_CONFIG = {
-  SILVER: {
-    label: 'Silver',
-    color: '#C0C0C0',
-    glow: 'shadow-[0_0_24px_rgba(192,192,192,0.5)]',
-    border: 'border-[#C0C0C0]',
-    borderDim: 'border-[#C0C0C0]/30',
-    bg: 'bg-[#C0C0C0]/10',
-  },
-  GOLD: {
-    label: 'Gold',
-    color: '#FFD700',
-    glow: 'shadow-[0_0_24px_rgba(255,215,0,0.5)]',
-    border: 'border-[#FFD700]',
-    borderDim: 'border-[#FFD700]/30',
-    bg: 'bg-[#FFD700]/10',
-  },
-  PLATINUM: {
-    label: 'Platinum',
-    color: '#E5E4E2',
-    glow: 'shadow-[0_0_28px_rgba(229,228,226,0.6)]',
-    border: 'border-[#E5E4E2]',
-    borderDim: 'border-[#E5E4E2]/30',
-    bg: 'bg-[#E5E4E2]/10',
-  },
-} as const;
-
-type StarType = keyof typeof STAR_CONFIG;
-
 export function RewardTaskModal({ open, onOpenChange, task, onApprove }: RewardTaskModalProps) {
-  const [starType, setStarType] = useState<StarType>('GOLD');
+  const [starType, setStarType] = useState<ValidStarType>(StarType.GOLD);
   const [appreciationNote, setAppreciationNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -102,8 +72,8 @@ export function RewardTaskModal({ open, onOpenChange, task, onApprove }: RewardT
           <div className="space-y-3">
             <Label className="text-[#90A1B9] text-sm">Reward Star</Label>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {(Object.keys(STAR_CONFIG) as StarType[]).map((type) => {
-                const c = STAR_CONFIG[type];
+              {(Object.keys(STAR_DISPLAY_CONFIG) as ValidStarType[]).map((type) => {
+                const c = STAR_DISPLAY_CONFIG[type];
                 const selected = starType === type;
                 return (
                   <button
@@ -124,7 +94,7 @@ export function RewardTaskModal({ open, onOpenChange, task, onApprove }: RewardT
                       fill={selected ? c.color : 'none'}
                     />
                     <span className="text-white text-xs font-semibold font-orbitron">{c.label}</span>
-                    <span className="text-[#62748E] text-xs mt-1">{XP_MAP[type]} XP</span>
+                    <span className="text-[#62748E] text-xs mt-1">{STAR_XP_MAP[type]} XP</span>
                   </button>
                 );
               })}

@@ -24,6 +24,7 @@ export interface TeamResponse {
   leads: LeadWithTeam[];
   me: TeamMember | null;
   manager: TeamMember | null;
+  teammates: TeamMember[];
 }
 
 const EMPTY_TEAM: TeamResponse = {
@@ -32,6 +33,7 @@ const EMPTY_TEAM: TeamResponse = {
   leads: [],
   me: null,
   manager: null,
+  teammates: [],
 };
 
 export const teamApi = {
@@ -46,6 +48,7 @@ export const teamApi = {
           leads: Array.isArray(raw.leads) ? raw.leads : [],
           me: raw.me ?? null,
           manager: raw.manager ?? null,
+          teammates: Array.isArray(raw.teammates) ? raw.teammates : [],
         },
         error: null,
       };

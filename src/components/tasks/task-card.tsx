@@ -15,6 +15,7 @@ import {
   RefreshCw,
   User,
   Send,
+  Eye,
 } from 'lucide-react';
 import type { Task } from '@/lib/types';
 
@@ -26,6 +27,7 @@ interface TaskCardProps {
   onReject?: (id: string) => void;
   onReassign?: (id: string) => void;
   onSubmit?: (id: string) => void;
+  onViewSubmission?: (id: string) => void;
   isSubmitting?: boolean;
   className?: string;
 }
@@ -121,13 +123,20 @@ export function TaskCard({
   onReject,
   onReassign,
   onSubmit,
+  onViewSubmission,
   isSubmitting = false,
   className,
 }: TaskCardProps) {
   const status = statusConfig[task.status] ?? statusConfig.ASSIGNED;
   const StatusIcon = status.icon;
 
-  const deadline = task.deadline ? new Date(task.deadline) : null;
+  const parseValidDate = (value: string | null | undefined): Date | null => {
+    if (!value) return null;
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? null : d;
+  };
+
+  const deadline = parseValidDate(task.deadline);
   const isOverdue =
     deadline &&
     deadline < new Date() &&
@@ -135,6 +144,67 @@ export function TaskCard({
   const daysUntilDue = deadline
     ? Math.ceil((deadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
     : null;
+
+  // Duration calculation
+  const getDurationDisplay = () => {
+    if (!task.startedAt || !task.submittedAt) return null;
+    
+    const started = new Date(task.startedAt);
+    const submitted = new Date(task.submittedAt);
+    const diff = submitted.getTime() - started.getTime();
+    
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (days > 0) {
+      return `${days}d ${hours}h`;
+    } else if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    } else {
+      return `${minutes}m`;
+    }
+  };
+
+  // Enhanced due date status
+  const getDueDateStatus = () => {
+    if (!deadline) return { status: 'normal', text: 'No due date', color: 'text-slate-400' };
+    
+    const extendedDueDate = parseValidDate(task.extendedDueDate);
+    const effectiveDueDate = extendedDueDate ?? deadline;
+    
+    if (task.submittedAt) {
+      const submittedAt = parseValidDate(task.submittedAt);
+      if (submittedAt && submittedAt > effectiveDueDate) {
+        const daysLate = Math.floor((submittedAt.getTime() - effectiveDueDate.getTime()) / (1000 * 60 * 60 * 24));
+        return {
+          status: 'overdue',
+          text: `Submitted ${daysLate} days late`,
+          color: 'text-red-400 border-red-500/20 bg-red-500/10'
+        };
+      }
+      return { status: 'normal', text: 'Completed', color: 'text-emerald-400' };
+    }
+    
+    if (effectiveDueDate < new Date()) {
+      const daysOverdue = Math.floor((new Date().getTime() - effectiveDueDate.getTime()) / (1000 * 60 * 60 * 24));
+      return {
+        status: 'overdue',
+        text: `${daysOverdue} days overdue`,
+        color: 'text-red-400 border-red-500/20 bg-red-500/10'
+      };
+    }
+    
+    const daysUntilDue = Math.ceil((effectiveDueDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysUntilDue <= 0) {
+      return { status: 'due-tomorrow', text: 'Due today', color: 'text-orange-400 border-orange-500/20 bg-orange-500/10' };
+    } else if (daysUntilDue <= 2) {
+      return { status: 'due-soon', text: `Due in ${daysUntilDue} days`, color: 'text-yellow-400 border-yellow-500/20 bg-yellow-500/10' };
+    }
+    
+    return { status: 'normal', text: `Due in ${daysUntilDue} days`, color: 'text-slate-400' };
+  };
 
   const xp = task.xpValue || task.xpReward || 0;
   const rewardStar = task.rewardStars ? starBadge[task.rewardStars] : null;
@@ -187,10 +257,23 @@ export function TaskCard({
                   {rewardStar.label}
                 </span>
               )}
-              {deadline && (
-                <span className={cn('h-7 px-2.5 rounded-lg bg-white/[0.04] border border-white/5 text-[11px] flex items-center gap-1', isOverdue ? 'text-red-400 border-red-500/20 bg-red-500/10' : 'text-slate-400')}>
-                  <Calendar className="h-3 w-3" />
-                  {isOverdue ? 'Overdue' : daysUntilDue === 0 ? 'Due today' : daysUntilDue === 1 ? 'Due tomorrow' : `Due in ${daysUntilDue}d`}
+              {(() => {
+                const dueStatus = getDueDateStatus();
+                return (
+                  <span className={cn('h-7 px-2.5 rounded-lg bg-white/[0.04] border border-white/5 text-[11px] flex items-center gap-1', dueStatus.color)}>
+                    <Calendar className="h-3 w-3" />
+                    {dueStatus.text}
+                  </span>
+                );
+              })()}
+              {task.extendedDueDate && (
+                <span className="h-7 px-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-600 text-[11px] font-semibold flex items-center gap-1">
+                  Extended
+                </span>
+              )}
+              {getDurationDisplay() && (
+                <span className="h-7 px-2.5 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-600 text-[11px] font-semibold flex items-center gap-1">
+                  Duration: {getDurationDisplay()}
                 </span>
               )}
               {showAssignee && task.assignedTo && (
@@ -223,41 +306,40 @@ export function TaskCard({
 
         {/* Right: status + actions */}
         <div className="shrink-0 flex flex-col items-end gap-2">
-          <div className={cn('h-7 px-3 rounded-xl font-medium text-[11px] flex items-center gap-1.5 bg-gradient-to-r border', status.badgeGradient)}>
+          <div className={cn('h-7 px-3 rounded-xl font-medium text-[11px] flex items-center gap-1.5 bg-linear-to-r border', status.badgeGradient)}>
             <StatusIcon className="h-3 w-3" />{status.label}
           </div>
           {hasActions && (
-            <div className="flex items-center gap-1.5">
-              {onApprove && (task.status === 'SUBMITTED' || task.status === 'PENDING_APPROVAL') && (
-                <Button size="sm" onClick={() => onApprove(task.id)} className="h-9 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-white text-xs border-0">
-                  <CheckCircle2 className="h-3.5 w-3.5 mr-1" />Approve
+            <div className="flex flex-col gap-2">
+              {/* View Submission Button */}
+              {onViewSubmission && (task.status === 'SUBMITTED' || task.status === 'PENDING_APPROVAL') && (
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => onViewSubmission(task.id)} 
+                  className="h-9 px-4 rounded-xl border border-purple-500/40 text-purple-400 hover:bg-purple-500/10 bg-transparent text-xs w-full"
+                >
+                  <Eye className="h-3.5 w-3.5 mr-1" />View Submission
                 </Button>
               )}
-              {onReassign && task.status === 'SUBMITTED' && (
-                <Button size="sm" variant="outline" onClick={() => onReassign(task.id)} className="h-9 px-4 rounded-xl border border-orange-500/40 text-orange-400 hover:bg-orange-500/10 bg-transparent text-xs">
-                  <RefreshCw className="h-3.5 w-3.5 mr-1" />Revise
-                </Button>
-              )}
-              {onReject && (task.status === 'SUBMITTED' || task.status === 'PENDING_APPROVAL') && (
-                <Button size="sm" variant="outline" onClick={() => onReject(task.id)} className="h-9 px-4 rounded-xl border border-red-500/40 text-red-400 hover:bg-red-500/10 bg-transparent text-xs">
-                  <AlertCircle className="h-3.5 w-3.5 mr-1" />Reject
-                </Button>
-              )}
-              {task.status === 'ASSIGNED' && onSubmit && (
-                <Button size="sm" onClick={() => onSubmit(task.id)} disabled={isSubmitting} className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#3B82F6] to-[#6366F1] hover:from-[#2563EB] hover:to-[#5558E0] text-white text-xs border-0">
-                  <PlayCircle className="h-3.5 w-3.5 mr-1" />{isSubmitting ? 'Starting...' : 'Start'}
-                </Button>
-              )}
-              {task.status === 'IN_PROGRESS' && onSubmit && (
-                <Button size="sm" onClick={() => onSubmit(task.id)} disabled={isSubmitting} className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:from-[#5558E0] hover:to-[#7C3AED] text-white text-xs border-0">
-                  <Send className="h-3.5 w-3.5 mr-1" />{isSubmitting ? 'Submitting...' : 'Submit'}
-                </Button>
-              )}
-              {task.status === 'REASSIGNED' && onSubmit && (
-                <Button size="sm" onClick={() => onSubmit(task.id)} disabled={isSubmitting} className="h-9 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white text-xs border-0">
-                  <RefreshCw className="h-3.5 w-3.5 mr-1" />{isSubmitting ? 'Resubmitting...' : 'Resubmit'}
-                </Button>
-              )}
+              {/* Employee Action Buttons */}
+              <div className="flex items-center gap-1.5">
+                {task.status === 'ASSIGNED' && onSubmit && (
+                  <Button size="sm" onClick={() => onSubmit(task.id)} disabled={isSubmitting} className="h-9 px-4 rounded-xl bg-linear-to-r from-purple-500 to-violet-500 hover:from-purple-400 hover:to-violet-400 text-white text-xs border-0">
+                    <PlayCircle className="h-3.5 w-3.5 mr-1" />{isSubmitting ? 'Starting...' : 'Start'}
+                  </Button>
+                )}
+                {task.status === 'IN_PROGRESS' && onSubmit && (
+                  <Button size="sm" onClick={() => onSubmit(task.id)} disabled={isSubmitting} className="h-9 px-4 rounded-xl bg-linear-to-r from-purple-500 to-violet-500 hover:from-purple-400 hover:to-violet-400 text-white text-xs border-0">
+                    <Send className="h-3.5 w-3.5 mr-1" />{isSubmitting ? 'Submitting...' : 'Submit'}
+                  </Button>
+                )}
+                {task.status === 'REASSIGNED' && onSubmit && (
+                  <Button size="sm" onClick={() => onSubmit(task.id)} disabled={isSubmitting} className="h-9 px-4 rounded-xl bg-linear-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white text-xs border-0">
+                    <RefreshCw className="h-3.5 w-3.5 mr-1" />{isSubmitting ? 'Resubmitting...' : 'Resubmit'}
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </div>

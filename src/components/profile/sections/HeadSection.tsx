@@ -18,6 +18,7 @@ import {
 import { format, parseISO, isValid } from 'date-fns';
 import { useHeadDashboard } from '@/hooks/useHeadDashboard';
 import type { UnifiedProfileResponse } from '@/services/profile.service';
+import { StarCapacityCard } from '@/components/dashboard/star-capacity-card';
 
 interface HeadSectionProps {
   profile: UnifiedProfileResponse['profile'] | null;
@@ -115,6 +116,9 @@ export function HeadSection({ profile, isLoading: profileLoading }: HeadSectionP
 
   return (
     <div className="space-y-4">
+      {/* Star Management */}
+      <StarCapacityCard variant="full" />
+
       {/* Account Details */}
       {(joinDate || department) && (
         <Card className="glass-card rounded-2xl border-[#314158]/30">
@@ -236,42 +240,6 @@ export function HeadSection({ profile, isLoading: profileLoading }: HeadSectionP
           )}
         </CardContent>
       </Card>
-
-      {/* Top Performers List */}
-      {!isLoading && data.topPerformers.length > 1 && (
-        <Card className="glass-card rounded-2xl border-[#314158]/30">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-semibold text-white flex items-center gap-2">
-              <Users className="h-4 w-4 text-[#C27AFF]" />
-              Top Members
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {data.topPerformers.slice(0, 5).map((p, i) => (
-                <div
-                  key={p.id}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-[#0B1120]/60 border border-[#314158]/30"
-                >
-                  <span className="text-xs font-bold text-[#62748E] w-4 shrink-0">{i + 1}</span>
-                  <Avatar className="h-8 w-8 border border-[#6366F1]/20 shrink-0">
-                    <AvatarFallback className="bg-[#6366F1]/10 text-[#6366F1] text-xs font-bold">
-                      {p.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white truncate">{p.name}</p>
-                    <p className="text-xs text-[#62748E]">Level {p.level}</p>
-                  </div>
-                  <p className="text-sm font-bold text-[#06B6D4] font-orbitron shrink-0">
-                    {p.xp.toLocaleString()} XP
-                  </p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

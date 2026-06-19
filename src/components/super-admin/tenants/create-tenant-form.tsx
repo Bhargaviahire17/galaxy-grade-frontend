@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { AdminCredentialsModal } from '@/components/super-admin/tenants/admin-credentials-modal';
-import type { CreateTenantDto, AdminCredentials } from '@/services/tenants.service';
+import type { CreateTenantDto } from '@/services/tenants.service';
 
 const createTenantSchema = z.object({
   name: z.string().min(2, 'Organization name must be at least 2 characters'),
@@ -27,13 +27,13 @@ const createTenantSchema = z.object({
 type CreateTenantFormData = z.infer<typeof createTenantSchema>;
 
 interface CreateTenantFormProps {
-  onSubmit: (data: CreateTenantDto) => Promise<{ success: boolean; error?: string; tenant?: any; admin?: AdminCredentials }>;
+  onSubmit: (data: CreateTenantDto) => Promise<{ success: boolean; error?: string; tenant?: any; admin?: any }>;
 }
 
 export function CreateTenantForm({ onSubmit }: CreateTenantFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [adminCredentials, setAdminCredentials] = useState<AdminCredentials | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const {
     register,
@@ -54,34 +54,28 @@ export function CreateTenantForm({ onSubmit }: CreateTenantFormProps) {
 
   const handleFormSubmit = async (data: CreateTenantFormData) => {
     setIsSubmitting(true);
-
     const result = await onSubmit(data);
+    setIsSubmitting(false);
 
     if (result.success) {
-      toast.success('Organization created successfully');
-      if (result.admin) {
-        setAdminCredentials(result.admin);
-      } else {
-        setTimeout(() => router.push('/super-admin/tenants'), 300);
-      }
+      setShowSuccess(true);
     } else {
       toast.error('Failed to create organization', {
         description: result.error || 'Please try again.',
       });
     }
-    setIsSubmitting(false);
   };
 
-  const handleCredentialsClose = () => {
-    setAdminCredentials(null);
+  const handleSuccessClose = () => {
+    setShowSuccess(false);
     router.push('/super-admin/tenants');
   };
 
   return (
     <div className="max-w-2xl mx-auto">
       <AdminCredentialsModal
-        credentials={adminCredentials}
-        onClose={handleCredentialsClose}
+        open={showSuccess}
+        onClose={handleSuccessClose}
       />
       <Button
         variant="ghost"

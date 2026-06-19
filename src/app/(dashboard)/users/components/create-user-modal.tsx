@@ -23,12 +23,10 @@ import { Label } from '@/components/ui/label';
 import { useUsers } from '@/stores/users.store';
 import { useAuth } from '@/stores/auth.store';
 import { getAvailableRoles, ROLE_DISPLAY } from '@/services/user.service';
-import { AdminCredentialsModal } from '@/components/super-admin/tenants/admin-credentials-modal';
-import type { AdminCredentials } from '@/services/tenants.service';
 import type { UserRole } from '@/lib/types';
 import {
   Loader2,
-  Crown, Shield, Users, User, AlertCircle,
+  Crown, Shield, Users, User, AlertCircle, CheckCircle2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -162,7 +160,7 @@ export function CreateUserModal() {
     managerId: '',
   });
   const [localError, setLocalError] = useState<string | null>(null);
-  const [credentials, setCredentials] = useState<AdminCredentials | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   // Derived state
   const availableRoles = currentUser ? getAvailableRoles(currentUser.role) : [];
@@ -185,7 +183,7 @@ export function CreateUserModal() {
 
   const reset = () => {
     resetForm();
-    setCredentials(null);
+    setShowSuccess(false);
   };
 
   const handleClose = () => {
@@ -215,24 +213,18 @@ export function CreateUserModal() {
       managerId: form.managerId || undefined,
     });
 
-    if (result.success && result.tempPassword) {
-      // Set credentials BEFORE closing modal (use response data, not form)
-      setCredentials({
-        name: result.name ?? form.name.trim(),
-        email: result.email ?? form.email.trim(),
-        tempPassword: result.tempPassword,
-      });
-
+    if (result.success) {
       closeCreateModal();
-      resetForm(); // Only reset form, keep credentials for modal
+      resetForm();
+      setShowSuccess(true);
     } else if (result.error) {
       setLocalError(result.error);
     }
   };
 
-  // Reset when modal opens (but not if credentials are showing)
+  // Reset when modal opens (but not if success modal is showing)
   useEffect(() => {
-    if (isCreateModalOpen && !credentials) reset();
+    if (isCreateModalOpen && !showSuccess) reset();
   }, [isCreateModalOpen]);
 
   return (
@@ -340,7 +332,7 @@ export function CreateUserModal() {
               <div className="flex items-start gap-3 p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
                 <AlertCircle className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />
                 <p className="text-sm text-blue-400/80 leading-relaxed">
-                  A temporary password will be generated and shown once after creation.
+                  Login credentials will be sent to the user&apos;s email address automatically.
                 </p>
               </div>
             </DialogBody>
@@ -377,15 +369,33 @@ export function CreateUserModal() {
         </DialogContent>
       </Dialog>
 
-      <AdminCredentialsModal
-        credentials={credentials}
-        onClose={() => {
-          setCredentials(null);
-          resetForm();
-        }}
-        title="User Created Successfully 🚀"
-        description="Share these credentials with the new user. The password will not be shown again."
-      />
+      {/* ── Success confirmation modal ── */}
+      <Dialog open={showSuccess} onOpenChange={(open) => { if (!open) setShowSuccess(false); }}>
+        <DialogContent className="w-full max-w-md bg-[rgba(17,24,39,0.95)] border border-[rgba(99,102,241,0.2)] backdrop-blur-xl p-0">
+          <DialogHeader className="px-8 pt-8 pb-0">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+              </div>
+              <DialogTitle className="text-white text-xl">User Created Successfully 🚀</DialogTitle>
+            </div>
+            <DialogDescription className="text-[#90A1B9] text-sm leading-relaxed">
+              Credentials have been sent to the user&apos;s email address.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="px-8 py-6">
+            <div className="flex items-start gap-3 rounded-xl bg-blue-500/10 border border-blue-500/20 p-4">
+              <AlertCircle className="h-4 w-4 text-blue-400 shrink-0 mt-0.5" />
+              <p className="text-sm text-blue-300 leading-relaxed">
+                The user should check their inbox and sign in using the temporary password received by email.
+              </p>
+            </div>
+          </div>
+          <DialogFooter className="px-8 pb-8">
+            <Button onClick={() => setShowSuccess(false)} variant="primary">Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

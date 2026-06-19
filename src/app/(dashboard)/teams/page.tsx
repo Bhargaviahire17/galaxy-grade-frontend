@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   Select,
   SelectContent,
@@ -24,6 +23,8 @@ import {
   TeamEmptyState,
   TeamPageSkeleton,
   ROLE_CONFIG,
+  ManagerCard,
+  TeammateCard,
 } from '@/components/team';
 import { cn } from '@/lib/utils';
 import {
@@ -31,9 +32,7 @@ import {
   Search,
   Users,
   AlertCircle,
-  Mail,
-  Zap,
-  Star,
+  Crown,
   UserCog,
 } from 'lucide-react';
 
@@ -128,13 +127,13 @@ function HeadView() {
   const { leads, search, setSearch, roleFilter, setRoleFilter, isLoading, error, refresh } =
     useTeam();
 
-  const totalMembers = leads.reduce((s, l) => s + l.subordinates.length, 0);
+  const totalMembers = leads.reduce((s, l) => s + (Array.isArray(l.subordinates) ? l.subordinates.length : 0), 0);
   const allXP = leads
-    .flatMap((l) => l.subordinates)
+    .flatMap((l) => Array.isArray(l.subordinates) ? l.subordinates : [])
     .map((m) => m.progress?.totalXP ?? 0);
   const avgXP = allXP.length ? Math.round(allXP.reduce((a, b) => a + b, 0) / allXP.length) : 0;
   const allLevels = leads
-    .flatMap((l) => l.subordinates)
+    .flatMap((l) => Array.isArray(l.subordinates) ? l.subordinates : [])
     .map((m) => m.progress?.level ?? 1);
   const avgLevel = allLevels.length
     ? Math.round(allLevels.reduce((a, b) => a + b, 0) / allLevels.length)
@@ -219,20 +218,20 @@ function LeadView() {
 // ─── EMPLOYEE view ───────────────────────────────────────────────────────────
 
 function EmployeeView() {
-  const { me, manager, error, refresh, isLoading } = useTeam();
+  const { manager, teammates, error, refresh } = useTeam();
 
   if (error) return <TeamErrorState error={error} onRetry={refresh} />;
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      {/* Manager card */}
+    <div className="space-y-8">
+      {/* Section 1 — Manager */}
       <div>
-        <h2 className="text-sm font-medium text-[#62748E] uppercase tracking-widest mb-3 flex items-center gap-2">
-          <UserCog className="h-4 w-4" />
+        <h2 className="text-xs font-semibold text-[#62748E] uppercase tracking-widest mb-4 flex items-center gap-2">
+          <Crown className="h-3.5 w-3.5 text-[#6366F1]" />
           Your Manager
         </h2>
         {manager ? (
-          <MemberCard member={manager} />
+          <ManagerCard manager={manager} />
         ) : (
           <Card className="bg-[#0B1120]/60 border-[#314158]/30">
             <CardContent className="p-6 text-center text-[#62748E] text-sm">
@@ -242,54 +241,25 @@ function EmployeeView() {
         )}
       </div>
 
-      {/* Self card */}
+      {/* Section 2 — Teammates */}
       <div>
-        <h2 className="text-sm font-medium text-[#62748E] uppercase tracking-widest mb-3 flex items-center gap-2">
-          <Users className="h-4 w-4" />
-          Your Profile
+        <h2 className="text-xs font-semibold text-[#62748E] uppercase tracking-widest mb-4 flex items-center gap-2">
+          <Users className="h-3.5 w-3.5 text-[#6366F1]" />
+          Your Team
+          {teammates.length > 0 && (
+            <span className="ml-1 px-1.5 py-0.5 rounded-md bg-[#6366F1]/15 text-[#6366F1] text-xs font-medium">
+              {teammates.length}
+            </span>
+          )}
         </h2>
-        {me ? (
-          <Card className="bg-[#0B1120]/60 border-[#6366F1]/20">
-            <CardContent className="p-5 flex items-center gap-4">
-              <Avatar className="h-14 w-14 border-2 border-[#6366F1]/40 bg-[#6366F1]/10 shrink-0">
-                <AvatarFallback className="text-base font-bold text-[#6366F1] bg-[#6366F1]/10">
-                  {me.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0">
-                <p className="text-white font-semibold text-base">{me.name}</p>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <Mail className="h-3.5 w-3.5 text-[#62748E]" />
-                  <span className="text-[#62748E] text-sm truncate">{me.email}</span>
-                </div>
-                {me.progress && (
-                  <div className="flex items-center gap-3 mt-2">
-                    <div className="flex items-center gap-1 text-xs text-[#62748E]">
-                      <Zap className="h-3.5 w-3.5 text-[#6366F1]" />
-                      <span className="text-white font-medium">{me.progress.totalXP.toLocaleString()}</span>
-                      <span>XP</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-[#62748E]">
-                      <Star className="h-3.5 w-3.5 text-[#F59E0B]" />
-                      <span className="text-white font-medium">Level {me.progress.level}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <Badge
-                variant="outline"
-                className="border-0 bg-[#90A1B9]/10 text-[#90A1B9] shrink-0"
-              >
-                Employee
-              </Badge>
-            </CardContent>
-          </Card>
+        {teammates.length === 0 ? (
+          <TeamEmptyState message="No teammates found under the same manager" />
         ) : (
-          <Card className="bg-[#0B1120]/60 border-[#314158]/30">
-            <CardContent className="p-6 text-center text-[#62748E] text-sm">
-              Profile not available
-            </CardContent>
-          </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {teammates.map((m) => (
+              <TeammateCard key={m.id} member={m} />
+            ))}
+          </div>
         )}
       </div>
     </div>
@@ -301,7 +271,7 @@ function EmployeeView() {
 const ROLE_DESCRIPTIONS: Record<string, string> = {
   HEAD: 'Full hierarchy — all leads and their teams',
   LEAD: 'Your direct team members',
-  EMPLOYEE: 'Your manager and your profile',
+  EMPLOYEE: 'Your manager and teammates',
 };
 
 export default function TeamsPage() {
@@ -338,14 +308,28 @@ export default function TeamsPage() {
   );
   const description = ROLE_DESCRIPTIONS[effectiveRole] ?? '';
 
-  // Count badge
+  // Count badge - with defensive fallbacks
   let memberCount = 0;
   if (effectiveRole === 'HEAD') {
+    const leads = Array.isArray(raw.leads) ? raw.leads : [];
     memberCount =
-      raw.leads.length +
-      raw.leads.reduce((s, l) => s + (l.subordinates?.length ?? 0), 0);
+      leads.length +
+      leads.reduce((s, l) => s + (Array.isArray(l.subordinates) ? l.subordinates.length : 0), 0);
   } else if (effectiveRole === 'LEAD') {
-    memberCount = raw.team.length;
+    const teamMembers = Array.isArray(raw.team) ? raw.team : [];
+    memberCount = teamMembers.length;
+  } else if (effectiveRole === 'EMPLOYEE') {
+    memberCount = Array.isArray(raw.teammates) ? raw.teammates.length : 0;
+  }
+
+  // Development logging for unexpected payload structures
+  if (process.env.NODE_ENV === 'development') {
+    if (effectiveRole === 'HEAD' && !Array.isArray(raw.leads)) {
+      console.warn('Teams page: Unexpected raw.leads structure:', raw.leads);
+    }
+    if (effectiveRole === 'LEAD' && !Array.isArray(raw.team)) {
+      console.warn('Teams page: Unexpected raw.team structure:', raw.team);
+    }
   }
 
   return (

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { teamApi, type TeamResponse } from '@/lib/api/team';
 
-const EMPTY: TeamResponse = { role: '', team: [], leads: [], me: null, manager: null };
+const EMPTY: TeamResponse = { role: '', team: [], leads: [], me: null, manager: null, teammates: [] };
 
 export function useTeam() {
   const { data, error, isLoading, mutate } = useSWR<TeamResponse>(
@@ -41,7 +41,7 @@ export function useTeam() {
         .filter((l) => filterMember(l))
         .map((l) => ({
           ...l,
-          subordinates: l.subordinates.filter(filterMember),
+          subordinates: Array.isArray(l.subordinates) ? l.subordinates.filter(filterMember) : [],
         })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data?.leads, search, roleFilter],
@@ -53,6 +53,7 @@ export function useTeam() {
     leads,
     me: data?.me ?? null,
     manager: data?.manager ?? null,
+    teammates: data?.teammates ?? [],
     role: data?.role ?? '',
     isLoading,
     error: error?.message ?? null,

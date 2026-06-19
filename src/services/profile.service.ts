@@ -381,9 +381,6 @@ export const profileService = {
   async getMyTasks(): Promise<ApiResponse<UserTasks>> {
     try {
       const response = await api.get('/tasks/my-tasks');
-      console.log('RAW TASK RESPONSE:', response);
-      console.log('RAW TASK DATA:', response.data);
-
       const raw = response.data;
       let tasks: Task[];
       if (Array.isArray(raw)) {

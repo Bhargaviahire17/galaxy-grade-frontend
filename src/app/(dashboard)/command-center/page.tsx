@@ -7,6 +7,8 @@ import { AccessDenied } from '@/components/auth/access-denied';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { StarLimitsSection } from './components/star-limits-section';
 import { StarUsageSection } from './components/star-usage-section';
+import { StarXpSection } from './components/star-xp-section';
+import { LevelProgressionSection } from './components/level-progression-section';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertCircle, Eye } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -26,17 +28,22 @@ export default function CommandCenterPage() {
     isLoadingUsage,
     limitsError,
     usageError,
+    xpError,
+    levelsError,
     fetchStarLimits,
     fetchStarUsage,
+    fetchStarXpConfigs,
+    fetchLevelConfigs,
     clearErrors,
   } = useConfig();
 
   useEffect(() => {
-    if (canAccess) {
-      fetchStarLimits();
-      fetchStarUsage();
-    }
-  }, [canAccess, fetchStarLimits, fetchStarUsage]);
+    if (!canAccess) return;
+    fetchStarLimits();
+    fetchStarUsage();
+    fetchStarXpConfigs();
+    fetchLevelConfigs();
+  }, [canAccess, fetchStarLimits, fetchStarUsage, fetchStarXpConfigs, fetchLevelConfigs]);
 
   if (isUserLoading) {
     return (
@@ -47,22 +54,18 @@ export default function CommandCenterPage() {
     );
   }
 
-  // Guard: No user
-  if (!user) {
-    return null;
-  }
+  if (!user) return null;
 
-  // Guard: Admin and Head only
   if (!canAccess) {
     return (
       <AccessDenied
         title="Command Center Access Denied"
-        description="The Command Center is restricted to Galaxy Controllers (ADMIN) and Commanders (HEAD). This area contains system-level configuration settings."
+        description="The Command Center is restricted to Galaxy Controllers (ADMIN) and Commanders (HEAD)."
       />
     );
   }
 
-  const hasErrors = limitsError || usageError;
+  const hasErrors = limitsError || usageError || xpError || levelsError;
 
   return (
     <div className="space-y-6">
@@ -73,7 +76,7 @@ export default function CommandCenterPage() {
           <Eye className="h-4 w-4 text-blue-400" />
           <AlertTitle className="text-blue-400">View Only Mode</AlertTitle>
           <AlertDescription className="text-blue-300/80">
-            As a Commander (HEAD), you can view star limits and usage data but cannot modify configuration. Contact a Galaxy Controller (ADMIN) to make changes.
+            As a Commander (HEAD), you can view all configurations but cannot modify them. Contact a Galaxy Controller (ADMIN) to make changes.
           </AlertDescription>
         </Alert>
       )}
@@ -85,14 +88,18 @@ export default function CommandCenterPage() {
           <AlertDescription className="flex flex-col gap-2">
             {limitsError && <span>Star Limits: {limitsError}</span>}
             {usageError && <span>Star Usage: {usageError}</span>}
+            {xpError && <span>Star XP Config: {xpError}</span>}
+            {levelsError && <span>Level Progression: {levelsError}</span>}
             <Button
               variant="outline"
               size="sm"
               className="w-fit mt-2"
               onClick={() => {
                 clearErrors();
-                fetchStarLimits();
-                fetchStarUsage();
+                fetchStarLimits(true);
+                fetchStarUsage(undefined, true);
+                fetchStarXpConfigs(true);
+                fetchLevelConfigs(true);
               }}
             >
               Retry
@@ -106,6 +113,10 @@ export default function CommandCenterPage() {
         isLoading={isLoadingLimits}
         readOnly={!canConfigure}
       />
+
+      <StarXpSection readOnly={!canConfigure} />
+
+      <LevelProgressionSection readOnly={!canConfigure} />
 
       <StarUsageSection
         usage={starUsage}

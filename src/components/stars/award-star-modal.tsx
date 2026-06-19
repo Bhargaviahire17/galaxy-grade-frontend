@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { mutate } from 'swr';
+import { STAR_CAPACITY_KEY } from '@/components/dashboard/star-capacity-card';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -80,6 +82,7 @@ export function AwardStarModal({
         type: selectedType,
         reason: reason.trim(),
       });
+      mutate(STAR_CAPACITY_KEY);
       onOpenChange(false);
       setSelectedUser(preselectedUser?.id || '');
       setSelectedType('gold');

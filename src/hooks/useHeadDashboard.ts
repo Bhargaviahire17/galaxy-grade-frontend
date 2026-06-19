@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuthStore } from '@/stores/auth.store';
 import { taskService, type TaskStatsDto } from '@/services/task.service';
 import { dashboardApi, type DashboardSummary, type RecentActivityItem } from '@/lib/api/dashboard';
@@ -52,7 +52,7 @@ export interface UseHeadDashboardReturn {
   loading: boolean;
   error: string | null;
   refetch: () => void;
-  approveTask: (taskId: string, feedback?: string) => Promise<{ success: boolean; error?: string }>;
+  approveTask: (taskId: string, reward?: { starType: 'SILVER' | 'GOLD' | 'PLATINUM'; appreciationNote?: string }) => Promise<{ success: boolean; error?: string }>;
   rejectTask: (taskId: string, reason: string) => Promise<{ success: boolean; error?: string }>;
 }
 
@@ -76,12 +76,17 @@ export function useHeadDashboard(): UseHeadDashboardReturn {
   const [data, setData] = useState<HeadDashboardData>(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const isFetchingRef = useRef(false);
 
   const fetchData = useCallback(async () => {
     if (!token) {
       setLoading(false);
       return;
     }
+
+    // Prevent overlapping requests
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
 
     setLoading(true);
     setError(null);
@@ -202,6 +207,7 @@ export function useHeadDashboard(): UseHeadDashboardReturn {
       setError(err instanceof Error ? err.message : 'Failed to fetch head dashboard data');
     } finally {
       setLoading(false);
+      isFetchingRef.current = false;
     }
   }, [token]);
 
@@ -214,36 +220,58 @@ export function useHeadDashboard(): UseHeadDashboardReturn {
     if (token) fetchData();
   }, [token, fetchData]);
 
+  // FIX: Read latest pendingApprovals via functional setData — no dependency on data
   const approveTask = useCallback(
-    async (taskId: string, feedback?: string): Promise<{ success: boolean; error?: string }> => {
-      const task = data.pendingApprovals.find(t => t.id === taskId);
-      const isProposal = task?.isSelfInitiated || task?.status === 'PENDING_APPROVAL';
+    async (taskId: string, reward?: { starType: 'SILVER' | 'GOLD' | 'PLATINUM'; appreciationNote?: string }): Promise<{ success: boolean; error?: string }> => {
+      // Read the task from state functionally to avoid stale-closure deps
+      let isProposal = false;
+      setData(prev => {
+        const task = prev.pendingApprovals.find(t => t.id === taskId);
+        isProposal = !!(task?.isSelfInitiated || task?.status === 'PENDING_APPROVAL');
+        return prev; // no mutation yet
+      });
       const response = isProposal
-        ? await taskService.head.approveProposal(taskId)
-        : await taskService.head.approveTask(taskId, feedback);
+        ? await taskService.head.approveProposal(taskId, reward)
+        : await taskService.head.approveTask(taskId, reward);
       if (response.error) return { success: false, error: response.error };
-      // Optimistically remove from pending list
+      // Optimistic local update — no full refetch needed for analytics endpoints
       setData(prev => ({ ...prev, pendingApprovals: prev.pendingApprovals.filter(t => t.id !== taskId) }));
-      refetch();
+      // Only refresh task-related data, not analytics endpoints
+      const [pendingRes] = await Promise.all([
+        taskService.head.getPendingApprovals({ limit: 50 }),
+      ]);
+      if (!pendingRes.error) {
+        setData(prev => ({ ...prev, pendingApprovals: safeArray(pendingRes.data?.tasks) }));
+      }
       return { success: true };
     },
-    [refetch, data.pendingApprovals]
+    [] // stable — reads state via functional updater
   );
 
   const rejectTask = useCallback(
     async (taskId: string, reason: string): Promise<{ success: boolean; error?: string }> => {
-      const task = data.pendingApprovals.find(t => t.id === taskId);
-      const isProposal = task?.status === 'PENDING_APPROVAL';
+      let isProposal = false;
+      setData(prev => {
+        const task = prev.pendingApprovals.find(t => t.id === taskId);
+        isProposal = task?.status === 'PENDING_APPROVAL';
+        return prev;
+      });
       const response = isProposal
         ? await taskService.head.rejectProposal(taskId, reason)
         : await taskService.head.rejectTask(taskId, reason);
       if (response.error) return { success: false, error: response.error };
-      // Optimistically remove from pending list
+      // Optimistic local update — no full refetch needed for analytics endpoints
       setData(prev => ({ ...prev, pendingApprovals: prev.pendingApprovals.filter(t => t.id !== taskId) }));
-      refetch();
+      // Only refresh task-related data, not analytics endpoints
+      const [pendingRes] = await Promise.all([
+        taskService.head.getPendingApprovals({ limit: 50 }),
+      ]);
+      if (!pendingRes.error) {
+        setData(prev => ({ ...prev, pendingApprovals: safeArray(pendingRes.data?.tasks) }));
+      }
       return { success: true };
     },
-    [refetch, data.pendingApprovals]
+    [] // stable — reads state via functional updater
   );
 
   return { data, loading, error, refetch, approveTask, rejectTask };
