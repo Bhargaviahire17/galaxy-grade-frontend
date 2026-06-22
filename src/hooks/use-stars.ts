@@ -6,6 +6,7 @@ import { starsApi, type AwardStarData } from '@/lib/api/stars';
 import type { StarAward } from '@/lib/types';
 import type { PaginatedResponse } from '@/lib/api/types';
 import { mutateProfile } from '@/hooks/useProfileOptimized';
+import { useConfigStore } from '@/stores/config.store';
 
 /**
  * Get MY received stars (current logged-in user)
@@ -178,6 +179,7 @@ export function useAwardStar() {
         globalMutate('lead-analytics'),
         globalMutate('team-leaderboard'),
         mutateProfile(), // Trigger profile refresh for stars/XP update
+        useConfigStore.getState().fetchStarUsage(undefined, true), // Force-refresh usage counts
       ]);
 
       return { success: true, star: response.data };

@@ -210,14 +210,14 @@ export const useConfigStore = create<ConfigState>()(
       fetchStarUsage: async (quarterId?: string, force = false) => {
         const { isLoadingUsage, hasFetchedUsage, lastFetchedQuarterId } = get();
         if (isLoadingUsage || (!force && hasFetchedUsage && lastFetchedQuarterId === quarterId)) return;
-        set({ isLoadingUsage: true, usageError: null });
+        set({ isLoadingUsage: true, usageError: null, hasFetchedUsage: false });
         try {
           const url = quarterId ? `/analytics/star-usage?quarterId=${quarterId}` : '/analytics/star-usage';
           const data = await apiFetch(url);
           const usage = data?.data?.data || data?.data?.usage || data?.data || data || [];
           set({ starUsage: Array.isArray(usage) ? usage : [], isLoadingUsage: false, hasFetchedUsage: true, lastFetchedQuarterId: quarterId || null });
         } catch (error) {
-          set({ usageError: (error as Error).message, isLoadingUsage: false, hasFetchedUsage: true, lastFetchedQuarterId: quarterId || null });
+          set({ usageError: (error as Error).message, isLoadingUsage: false, hasFetchedUsage: false, lastFetchedQuarterId: quarterId || null });
         }
       },
 

@@ -11,15 +11,13 @@ import { AsyncBoundary } from '@/components/ui/async-boundary';
 import useSWR from 'swr';
 import { starsApi } from '@/lib/api/stars';
 import { STAR_CAPACITY_KEY } from '@/components/dashboard/star-capacity-card';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   TrendingUp, Star,
-  Zap, Building2, Sparkles, CheckSquare, Shield,
+  Zap, Building2, CheckSquare, Shield,
   Award, UserPlus,
 } from 'lucide-react';
-
-import { formatDistanceToNow } from 'date-fns';
+import { TeamTasksCard } from '@/components/dashboard/team-tasks';
 
 const CARD_BASE = 'relative rounded-2xl border border-[#6366F1]/30 bg-[#0B1120]/80 backdrop-blur-xl overflow-hidden transition-all duration-300 hover:border-[#6366F1]/60 hover:shadow-[0_0_40px_rgba(99,102,241,0.2)]';
 import { cn } from '@/lib/utils';
@@ -169,6 +167,7 @@ const activityMeta: Record<string, { icon: React.ComponentType<{ className?: str
   user_joined:    { icon: UserPlus,    color: 'text-[#06B6D4]', bg: 'bg-[#06B6D4]/10' },
   achievement:    { icon: Award,       color: 'text-[#6366F1]', bg: 'bg-[#6366F1]/10' },
 };
+// activityMeta kept for potential reuse; Recent Activity replaced by TeamTasksCard
 
 // ─── Main Content ─────────────────────────────────────────────────────────────
 
@@ -209,49 +208,8 @@ function HeadDashboardContent({ data, currentUserId }: { data: HeadDashboardData
         </div>
       </div>
 
-      {/* ── Recent Activity (full width) ── */}
-      <div className={cn(CARD_BASE)}>
-        <div className="absolute inset-0 bg-gradient-to-br from-[#6366F1]/5 via-transparent to-[#C27AFF]/5 pointer-events-none" />
-        <div className="relative flex items-center justify-between px-6 pt-5 pb-3">
-          <h3 className="text-base font-orbitron font-semibold flex items-center gap-2 text-white">
-            <Sparkles className="h-4 w-4 text-[#6366F1]" />
-            Recent Activity
-          </h3>
-          <button
-            onClick={() => router.push('/notifications')}
-            className="text-sm font-medium text-white/60 hover:text-white flex items-center gap-1 transition-all duration-300 group"
-          >
-            View all
-            <span className="group-hover:translate-x-1 transition-transform">→</span>
-          </button>
-        </div>
-        <ScrollArea className="h-72 px-5 pb-4 relative">
-          {data.recentActivity.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-56 text-center gap-2">
-              <Sparkles className="h-8 w-8 text-[#314158]" />
-              <p className="text-sm text-[#62748E]">No activity yet — start assigning stars 🚀</p>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {data.recentActivity.map((item) => {
-                const meta = activityMeta[item.type] ?? activityMeta.achievement;
-                const Icon = meta.icon;
-                return (
-                  <div key={item.id} className="flex items-center gap-3 py-2 px-2 rounded-lg hover:bg-[#1E293B]/40 transition-colors">
-                    <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-full', meta.bg)}>
-                      <Icon className={cn('h-4 w-4', meta.color)} />
-                    </div>
-                    <span className="flex-1 text-sm text-[#90A1B9] leading-snug">{item.message}</span>
-                    <span className="text-xs text-white/30 shrink-0">
-                      {formatDistanceToNow(new Date(item.time), { addSuffix: true })}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </ScrollArea>
-      </div>
+      {/* ── Team Tasks (full width) ── */}
+      <TeamTasksCard />
 
       {/* ── Top Explorers ── */}
       <TopExplorers entries={leaderboard} currentUserId={currentUserId} isLoading={false} />

@@ -6,6 +6,7 @@ import { dashboardApi, type LeadDashboardData } from '@/lib/api/dashboard';
 import { tasksApi } from '@/lib/api/tasks';
 import type { Task } from '@/lib/types';
 import { useMemo } from 'react';
+import { STAR_CAPACITY_KEY } from '@/components/dashboard/star-capacity-card';
 
 export const LEAD_DASHBOARD_KEY = 'lead-dashboard';
 export const PENDING_APPROVALS_KEY = 'lead-pending-approvals';
@@ -70,6 +71,7 @@ export function usePendingApprovals() {
     const res = await tasksApi.approveTask(id);
     if (res.error) return { success: false, error: res.error };
     invalidate();
+    mutate(STAR_CAPACITY_KEY);
     return { success: true, task: task ? { id: task.id, title: task.title, assignedToId: task.assignedToId, assignedToName: task.assignedTo?.name } : undefined };
   };
 

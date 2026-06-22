@@ -40,7 +40,7 @@ export default function CommandCenterPage() {
   useEffect(() => {
     if (!canAccess) return;
     fetchStarLimits();
-    fetchStarUsage();
+    fetchStarUsage(undefined, true);
     fetchStarXpConfigs();
     fetchLevelConfigs();
   }, [canAccess, fetchStarLimits, fetchStarUsage, fetchStarXpConfigs, fetchLevelConfigs]);

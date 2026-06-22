@@ -6,6 +6,8 @@ import { taskService, type TaskStatsDto } from '@/services/task.service';
 import { dashboardApi, type DashboardSummary, type RecentActivityItem } from '@/lib/api/dashboard';
 import type { Task } from '@/lib/types';
 import { safeArray } from '@/lib/safe-data';
+import { mutate as globalMutate } from 'swr';
+import { STAR_CAPACITY_KEY } from '@/components/dashboard/star-capacity-card';
 
 export interface WorkloadStatus {
   status: string;
@@ -243,6 +245,7 @@ export function useHeadDashboard(): UseHeadDashboardReturn {
       if (!pendingRes.error) {
         setData(prev => ({ ...prev, pendingApprovals: safeArray(pendingRes.data?.tasks) }));
       }
+      globalMutate(STAR_CAPACITY_KEY);
       return { success: true };
     },
     [] // stable — reads state via functional updater

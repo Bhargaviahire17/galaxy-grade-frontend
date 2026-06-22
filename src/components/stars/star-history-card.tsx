@@ -15,9 +15,12 @@ interface StarHistoryCardProps {
   className?: string;
 }
 
-const starConfig: Record<StarType, { label: string; color: string; xp: number }> = {
+const starConfig: Record<string, { label: string; color: string; xp: number }> = {
+  SILVER: { label: 'Silver', color: 'star-silver', xp: 50 },
+  GOLD:   { label: 'Gold',   color: 'star-gold',   xp: 100 },
+  PLATINUM: { label: 'Platinum', color: 'star-platinum', xp: 200 },
   silver: { label: 'Silver', color: 'star-silver', xp: 50 },
-  gold: { label: 'Gold', color: 'star-gold', xp: 100 },
+  gold:   { label: 'Gold',   color: 'star-gold',   xp: 100 },
   platinum: { label: 'Platinum', color: 'star-platinum', xp: 200 },
 };
 
